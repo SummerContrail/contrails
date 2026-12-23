@@ -679,14 +679,12 @@ button, .btn, .chip { -webkit-tap-highlight-color: transparent; }
   const geo = t => ({ countries: topojson.feature(t, t.objects.countries).features,
                       borders: topojson.mesh(t, t.objects.countries, (a, b) => a !== b) });
   const WORLD = { coarse: geo(window.WORLD_TOPO_110), fine: geo(window.WORLD_TOPO_50) };
-  // city lights: the airport list starts with the large international airports, so their positions
-  // stand in for big cities (airports closer than ~60 km to one already taken count as the same city)
-  const CITIES = [];
-  for (const line of window.AIRPORTS_RAW.split("\n").slice(0, 420)) {
-    const [, , lat, lon] = line.split("|");
-    const c = [+lon, +lat];
-    if (!CITIES.some(o => d3.geoDistance(o, c) < 0.0095)) CITIES.push(c);
-  }
+  // city lights: cities of 500,000 people or more (Natural Earth); bigger cities glow larger and brighter
+  const CITIES = (window.CITIES_RAW || "").split("\n").filter(Boolean).map(line => {
+    const [lon, lat, k] = line.split("|").map(Number);
+    const w = Math.max(0, Math.min(1, Math.log10(k / 500) / Math.log10(40))); // 0.5 M people → 0, 20 M+ → 1
+    return { c: [lon, lat], w };
+  });
 
   // day/night: point where the sun is overhead (NOAA approximation)
   function subsolar(d) {
@@ -735,7 +733,7 @@ button, .btn, .chip { -webkit-tap-highlight-color: transparent; }
       howtoBtn: "使い方", aboutTitle: "この地図について", helpAria: "使い方と注記", close: "閉じる", triviaTitle: "豆知識", triviaNext: "ほかの豆知識",
       trivia: ["飛行機雲（contrail）は condensation trail の略です。エンジンの排気に含まれる水蒸気が、上空のおよそ−40℃以下の空気で冷やされて氷の粒になったものです。", "地図上の最短ルートは直線ではなく「大圏航路」です。東京からニューヨークへ向かう便が、アラスカ付近の北の空を通るのはそのためです。", "東へ向かう便は、上空の偏西風（ジェット気流）に押されて速くなります。羽田からロサンゼルスはおよそ10時間、帰りはおよそ12時間かかります。", "旅客機の巡航高度は、およそ10,000〜12,000 m です。エベレスト（8,849 m）よりも高い空を飛んでいます。", "機内の気圧は、標高およそ1,800〜2,400 m の山の上と同じくらいに保たれています。", "上空の機内では、塩味や甘味の感じ方が最大で3割ほど弱まるといわれます。機内食の味付けが濃いめなのはそのためです。", "飛行機の窓には小さな穴が開いています。何枚か重なった窓ガラスの間の気圧をそろえ、曇りを防ぐための「ブリードホール」です。", "旅客機は、平均すると1年に1回ほど落雷を受けるといわれます。機体の外板が電気を逃がすので、乗客は安全です。", "ライト兄弟の初飛行（1903年）の飛行距離は約37 m でした。ボーイング747の翼の端から端までよりも短い距離です。", "シカゴ・オヘア空港のコードが「ORD」なのは、以前の名前「オーチャード・フィールド（Orchard Field）」に由来します。", "ソウル（金浦）〜済州は、世界で最も便数の多い空路のひとつです。羽田〜新千歳も世界の上位に入ります。", "シンガポール〜ニューヨークは約15,300 km。片道18時間を超える、世界で最も長い定期便のひとつです。"],
       privacy: "読み込んだCSVはこのブラウザの中だけで処理され、どこにも送信されません。次に開いたときのために、このブラウザに保存されます。",
-      notes: "線は空港間の大圏ルートで、実際の飛行経路ではありません。再生中の機体アイコンはCSVの機種から、ナローボディ・ワイドボディ・4発機・リージョナルジェット・ターボプロップの5種類で描き分けています。地図の影はいまこの瞬間の夜の側で、縁のグラデーションは薄明を表します。地球儀の背景の星空は飾りで、実際の星の配置ではありません。数字と空港コードには、Airbusがコックピット表示用に開発した書体B612を使っています。空港座標はOurAirports（パブリックドメイン）、国境はNatural Earth（world-atlas）、航空会社の国はOpenFlights（ODbL）を使用しています。"
+      notes: "線は空港間の大圏ルートで、実際の飛行経路ではありません。再生中の機体アイコンはCSVの機種から、ナローボディ・ワイドボディ・4発機・リージョナルジェット・ターボプロップの5種類で描き分けています。地図の影はいまこの瞬間の夜の側で、縁のグラデーションは薄明を表します。地球儀の背景の星空は飾りで、実際の星の配置ではありません。数字と空港コードには、Airbusがコックピット表示用に開発した書体B612を使っています。空港座標はOurAirports（パブリックドメイン）、国境と夜の街の灯り（人口50万人以上の都市）はNatural Earth（world-atlas）、航空会社の国はOpenFlights（ODbL）を使用しています。"
     },
     en: {
       title: "Contrails",
@@ -764,7 +762,7 @@ button, .btn, .chip { -webkit-tap-highlight-color: transparent; }
       howtoBtn: "How to use", aboutTitle: "About this map", helpAria: "How to use and notes", close: "Close", triviaTitle: "Did you know?", triviaNext: "Another one",
       trivia: ["“Contrail” is short for condensation trail: water vapour in engine exhaust that freezes into ice crystals in air colder than about −40 °C.", "The shortest route on a globe is a great circle, not a straight line on a flat map. That is why flights from Tokyo to New York pass close to Alaska.", "Eastbound flights ride the jet stream. Tokyo Haneda to Los Angeles takes about 10 hours; the return takes about 12.", "Airliners cruise at roughly 10,000–12,000 m, well above the summit of Everest (8,849 m).", "Cabins are pressurised to about the same air pressure as a mountain 1,800–2,400 m high.", "At altitude our sense of salt and sweetness can drop by up to about 30%, which is why airline meals are seasoned more strongly.", "Aircraft windows have a tiny “bleed hole” that balances the pressure between the panes and keeps them from fogging up.", "On average an airliner is struck by lightning about once a year. The metal skin carries the current around the cabin.", "The Wright brothers’ first flight in 1903 covered about 37 m, less than the wingspan of a Boeing 747.", "Chicago O’Hare’s code is ORD because the airport used to be called Orchard Field.", "Seoul Gimpo–Jeju is one of the busiest air routes in the world, and Tokyo Haneda–Sapporo is not far behind.", "Singapore to New York, about 15,300 km and more than 18 hours, is one of the longest scheduled flights in the world."],
       privacy: "Your CSV is processed only in this browser and is never uploaded. It is saved in this browser so it's there the next time you open the page.",
-      notes: "Lines are great-circle routes between airports, not the paths actually flown. During playback the aircraft icon follows the CSV's aircraft type: narrow-body, wide-body, four-engine, regional jet or turboprop. The shaded side of the map is where it is night right now; the soft edge is twilight. The starfield behind the globe is decorative, not a real sky. Numbers and airport codes are set in B612, the typeface Airbus developed for cockpit displays. Airport positions from OurAirports (public domain); borders from Natural Earth via world-atlas; airline countries from OpenFlights (ODbL)."
+      notes: "Lines are great-circle routes between airports, not the paths actually flown. During playback the aircraft icon follows the CSV's aircraft type: narrow-body, wide-body, four-engine, regional jet or turboprop. The shaded side of the map is where it is night right now; the soft edge is twilight. The starfield behind the globe is decorative, not a real sky. Numbers and airport codes are set in B612, the typeface Airbus developed for cockpit displays. Airport positions from OurAirports (public domain); borders and the city lights (cities of 500,000+) from Natural Earth via world-atlas; airline countries from OpenFlights (ODbL)."
     }
   };
   let LANG = "ja";
@@ -1099,12 +1097,12 @@ button, .btn, .chip { -webkit-tap-highlight-color: transparent; }
     gNight.selectAll("path").data(nightShapes()).join("path").attr("class", "night").attr("d", path);
     // lights come on once the sun is 3° below the horizon and are full at 12° below
     const [sLon, sLat] = subsolar(new Date());
-    const lit = CITIES.map(c => ({ c, o: Math.max(0, Math.min(1, ((d3.geoDistance(c, [sLon, sLat]) * 180 / Math.PI) - 93) / 9)) }))
+    const lit = CITIES.map(({ c, w }) => ({ c, w, o: Math.max(0, Math.min(1, ((d3.geoDistance(c, [sLon, sLat]) * 180 / Math.PI) - 93) / 9)) }))
       .filter(d => d.o > 0 && isFront(d.c[0], d.c[1]));
-    const lr = 1.3 * Math.min(2.2, Math.sqrt(S.k));
+    const lr = Math.min(2.2, Math.sqrt(S.k));
     gLights.attr("filter", S.moving ? null : "url(#cityGlow)");
     gLights.selectAll("circle").data(lit).join("circle")
-      .attr("cx", d => proj(d.c)[0]).attr("cy", d => proj(d.c)[1]).attr("r", lr).attr("opacity", d => 0.35 + 0.6 * d.o);
+      .attr("cx", d => proj(d.c)[0]).attr("cy", d => proj(d.c)[1]).attr("r", d => lr * (1 + 1.2 * d.w)).attr("opacity", d => d.o * (0.6 + 0.4 * d.w));
 
     const sel = S.sel;
     const isNew = d => newest && d.key.includes(newest.from.code) && d.key.includes(newest.to.code);

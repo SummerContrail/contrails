@@ -1,4 +1,4 @@
-"""Pack airport coordinates, airline countries, world outlines and country-code map into one JS data file."""
+"""Pack airport coordinates, airline countries, city populations, world outlines and country-code map into one JS data file."""
 import csv, json, sys
 import pycountry
 
@@ -7,6 +7,7 @@ src_airports = f"{scratch}/data/airports.csv"
 src_topo110 = f"{scratch}/dl/package/countries-110m.json"
 src_topo50 = f"{scratch}/dl/package/countries-50m.json"
 src_airlines = f"{scratch}/data/airlines.dat"
+src_places = f"{scratch}/data/populated_places.geojson"
 
 rows = []
 with open(src_airports, newline="", encoding="utf-8") as f:
@@ -39,6 +40,14 @@ for iata, icao, lat, lon, cc, name, city, _ in rows:
     out.append(f"{iata}|{icao}|{lat}|{lon}|{cc}|{name}|{city}")
 
 num = {c.alpha_2: c.numeric for c in pycountry.countries}
+
+# Cities of 500,000 people or more (Natural Earth populated places), for the lights on the night side:
+# "lon|lat|population in thousands", biggest first
+places = json.load(open(src_places, encoding="utf-8"))["features"]
+cities = sorted(
+    ((p["properties"]["longitude"], p["properties"]["latitude"], p["properties"]["pop_max"] or 0) for p in places),
+    key=lambda c: -c[2])
+cities = [f"{lon:.2f}|{lat:.2f}|{round(pop / 1000)}" for lon, lat, pop in cities if pop >= 500_000]
 
 # Airline -> country (ISO alpha-2), keyed by ICAO (3 letters) and IATA (2 letters) code.
 # OpenFlights writes some country names pycountry does not know, or would match wrongly.
@@ -79,8 +88,9 @@ js = (
     "window.AIRPORTS_RAW=" + json.dumps("\n".join(out), ensure_ascii=False) + ";\n"
     "window.CC_NUM=" + json.dumps(num) + ";\n"
     "window.AIRLINE_CC=" + json.dumps(airline_cc, separators=(",", ":")) + ";\n"
+    "window.CITIES_RAW=" + json.dumps("\n".join(cities)) + ";\n"
     "window.WORLD_TOPO_110=" + json.dumps(topo110, separators=(",", ":")) + ";\n"
     "window.WORLD_TOPO_50=" + json.dumps(topo50, separators=(",", ":")) + ";\n"
 )
 open(f"{scratch}/data.js", "w", encoding="utf-8").write(js)
-print(len(out), "airports;", len(airline_cc), "airline codes;", round(len(js) / 1024), "KB")
+print(len(out), "airports;", len(airline_cc), "airline codes;", len(cities), "cities;", round(len(js) / 1024), "KB")
