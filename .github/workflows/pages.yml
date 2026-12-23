@@ -1,0 +1,57 @@
+# Build index.html from the template and publish it to GitHub Pages.
+# Runs on every push to main, and can be started by hand from the Actions tab.
+name: Publish to GitHub Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Download airport and map data
+        run: |
+          pip install pycountry
+          mkdir -p work/data work/dl/package
+          curl -fsSL -o work/data/airports.csv https://raw.githubusercontent.com/davidmegginson/ourairports-data/main/airports.csv
+          curl -fsSL -o work/dl/package/countries-110m.json https://cdn.jsdelivr.net/npm/world-atlas@2.0.2/countries-110m.json
+          curl -fsSL -o work/dl/package/countries-50m.json https://cdn.jsdelivr.net/npm/world-atlas@2.0.2/countries-50m.json
+
+      - name: Build page
+        run: |
+          python tools/build_data.py work
+          python tools/build_page.py work/data.js
+          mkdir -p _site
+          cp index.html _site/
+
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

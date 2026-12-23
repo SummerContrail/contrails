@@ -40,6 +40,20 @@
            └──────────────────────┘      ページ上で読み込む。外部には送信されない
 ```
 
+### 公開（GitHub Pages）
+
+```
+  git push (main)
+        │
+        ▼
+  GitHub Actions  .github/workflows/pages.yml
+        │   素材をダウンロード → build_data.py → build_page.py
+        ▼
+  GitHub Pages ──▶ Mac / iPhone の Safari・Chrome で URL を開く
+```
+
+リポジトリに入るのはコードだけです。`index.html`・`work/`・自分の搭乗記録CSVは `.gitignore` で除外しています。
+
 ## 2. template.html と index.html の違い
 
 行数はほぼ同じですが、サイズが約20倍違います。`/*DATA*/` の1行が、1行あたり数十万文字のデータ4行に置き換わるためです。
@@ -90,6 +104,7 @@ flight-atlas/
 | 地図を見る | `index.html` をブラウザで開き、最新の `flightdiary_*.csv` を読み込む |
 | 搭乗記録を更新する | myFlightradar24 から CSV を書き出し、ページ上で読み込み直す（作り直し不要） |
 | 見た目や機能を変える | `src/template.html` を編集 → `python3 tools/build_page.py work/data.js` |
+| iPhone で見る | 変更を commit して GitHub に push → 公開URLを Safari で開く |
 | 空港・地図データを新しくする | README の手順で素材を取得 → `build_data.py` → `build_page.py` |
 
 ## 注意

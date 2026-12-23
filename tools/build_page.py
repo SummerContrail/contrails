@@ -10,6 +10,11 @@ page = (
     '<!doctype html>\n<html lang="ja">\n<head>\n'
     '<meta charset="utf-8">\n'
     '<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">\n'
+    '<meta name="apple-mobile-web-app-capable" content="yes">\n'
+    '<meta name="mobile-web-app-capable" content="yes">\n'
+    '<meta name="apple-mobile-web-app-title" content="Flight Atlas">\n'
+    '<meta name="theme-color" content="#eef1ea" media="(prefers-color-scheme: light)">\n'
+    '<meta name="theme-color" content="#0d161c" media="(prefers-color-scheme: dark)">\n'
     "</head>\n<body>\n"
     + template.replace("/*DATA*/", data_js)
     + "\n</body>\n</html>\n"

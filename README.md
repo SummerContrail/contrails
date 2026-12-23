@@ -22,7 +22,8 @@ flight-atlas/
 │   └── build_page.py              テンプレートに data.js を差し込んで index.html を作るスクリプト
 ├── sample_flights.csv            デモ用の架空の搭乗記録（41便、myFlightradar24と同じ形式）
 ├── README.md
-└── HOW_IT_WORKS.md               仕組みの図解
+├── HOW_IT_WORKS.md               仕組みの図解
+└── .github/workflows/pages.yml   GitHub Pages への自動公開
 ```
 
 ## 仕組み
@@ -42,6 +43,13 @@ flight-atlas/
    - 読み込んだCSVは localStorage に保存し、次回開いたときに復元（言語、表示テーマ、航空会社コードのオン／オフも同様）
    - ルートの色は搭乗回数に応じて青緑→マゼンタのグラデーション（対数目盛り）。再生中も、同じ区間を飛ぶたびに色が深まります
    - 再生中は区間の長さに合わせて自動で拡大し、カメラが機体を追いかけます。着陸すると到着国の国旗（絵文字）を表示します
+
+## iPhone・ほかの端末で見る（GitHub Pages）
+
+`main` に push すると、GitHub Actions（`.github/workflows/pages.yml`）が空港・地図データを取得して `index.html` を作り、GitHub Pages に公開します。iPhone では公開URLを Safari で開き、共有ボタンの「ホーム画面に追加」でアプリのように使えます。
+
+- 搭乗記録CSVはリポジトリに含めません（`.gitignore` で除外）。各端末のページ上で読み込み、その端末のブラウザに保存されます。
+- 画面幅640px以下では、再生速度・テーマ・航空会社コード・言語を ⚙ ボタンの中にまとめます。地図は2本指で拡大・縮小でき、空港や線をタップすると詳細を表示します。
 
 ## 自分で作り直す（データ更新やコード改造をしたいとき）
 

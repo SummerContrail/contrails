@@ -143,6 +143,31 @@ footer.notes p { margin: 0; }
 .warnbox .code { color: var(--warn); }
 .howto { font-size: 13px; color: var(--ink); }
 .howto code { font-family: var(--font-data); font-size: 12px; background: var(--sheet); border: 1px solid var(--rule); padding: 0 4px; border-radius: 4px; }
+
+/* Phones and touch screens */
+.more-btn { display: none; }
+.extra { display: contents; }
+button, .btn, .chip { -webkit-tap-highlight-color: transparent; }
+@media (max-width: 640px) {
+  body { padding-block: max(12px, env(safe-area-inset-top, 0px)) max(28px, env(safe-area-inset-bottom, 0px)); }
+  .wrap { gap: 12px; }
+  .brand p { font-size: 12px; }
+  .actions { width: 100%; }
+  .source { flex-basis: 100%; }
+  .more-btn { display: inline-flex; margin-left: auto; min-width: 40px; justify-content: center; font-size: 16px; }
+  .more-btn[aria-expanded="true"] { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+  .extra { display: none; flex-basis: 100%; flex-wrap: wrap; gap: 8px; padding: 10px; background: var(--sheet); border: 1px solid var(--rule); border-radius: 8px; }
+  .actions.open .extra { display: flex; }
+  .legend { margin-left: 0; flex-basis: 100%; }
+  .tip { max-width: 200px; }
+}
+@media (pointer: coarse) {
+  button, .btn { min-height: 40px; }
+  .zoom button { width: 40px; height: 40px; }
+  .chip { padding: 7px 12px; }
+  .tabs button { padding: 6px 11px; }
+  .toggle input { width: 20px; height: 20px; }
+}
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
 </style>
 
@@ -161,6 +186,8 @@ footer.notes p { margin: 0; }
         <button id="vFlat" type="button" data-i18n="flat" aria-pressed="false">平面</button>
       </div>
       <button id="play" type="button">▶ 時系列で再生</button>
+      <button id="more" class="more-btn" type="button" aria-expanded="false" aria-controls="extra" data-i18n-aria="more" aria-label="表示の設定">⚙</button>
+      <div class="extra" id="extra">
       <div class="seg speed" role="group" id="speed" data-i18n-aria="speedGroup" aria-label="再生速度">
         <button type="button" data-speed="1" aria-pressed="true">1×</button>
         <button type="button" data-speed="2" aria-pressed="false">2×</button>
@@ -173,6 +200,7 @@ footer.notes p { margin: 0; }
       </div>
       <label class="toggle" for="codeToggle"><input type="checkbox" id="codeToggle" checked><span data-i18n="codeToggle">航空会社コード</span></label>
       <button id="lang" type="button" lang="en">EN</button>
+      </div>
     </div>
   </header>
 
@@ -268,7 +296,7 @@ footer.notes p { margin: 0; }
       load: "CSVを読み込む", reset: "サンプルに戻す", viewGroup: "地図の種類", globe: "地球儀", flat: "平面",
       play: "▶ 時系列で再生", stop: "■ 停止", codeToggle: "航空会社コード",
       langBtn: "EN", langAria: "Switch to English",
-      chartAria: "フライト地図", mapAria: "搭乗した区間の地図", zin: "拡大", zout: "縮小", zfit: "全体表示",
+      chartAria: "フライト地図", mapAria: "搭乗した区間の地図", zin: "拡大", zout: "縮小", zfit: "全体表示", more: "表示の設定",
       rankGroup: "ランキングの種類", rRoutes: "区間", rAirports: "空港", rAirlines: "航空会社", rAircraft: "機種", rCountries: "国・地域",
       sample: "サンプルデータ表示中", mine: n => `あなたのCSV · ${n}便`,
       tallyAll: "集計 · 全期間", tallyYear: y => `集計 · ${y}年`,
@@ -295,7 +323,7 @@ footer.notes p { margin: 0; }
       load: "Load CSV", reset: "Back to sample", viewGroup: "Map type", globe: "Globe", flat: "Flat",
       play: "▶ Play in order", stop: "■ Stop", codeToggle: "Airline code",
       langBtn: "日本語", langAria: "日本語に切り替える",
-      chartAria: "Flight map", mapAria: "Map of flown routes", zin: "Zoom in", zout: "Zoom out", zfit: "Fit all",
+      chartAria: "Flight map", mapAria: "Map of flown routes", zin: "Zoom in", zout: "Zoom out", zfit: "Fit all", more: "Display settings",
       rankGroup: "Ranking type", rRoutes: "Routes", rAirports: "Airports", rAirlines: "Airlines", rAircraft: "Aircraft", rCountries: "Countries",
       sample: "Showing sample data", mine: n => `Your CSV · ${n} flights`,
       tallyAll: "Totals · all time", tallyYear: y => `Totals · ${y}`,
@@ -642,8 +670,9 @@ footer.notes p { margin: 0; }
       .attr("stroke-width", d => (1.2 + 2.2 * routeT(d.n) + (isNew(d) ? 1.4 : 0)) * Math.min(1.6, Math.sqrt(S.k)))
       .attr("stroke-opacity", d => isNew(d) ? 1 : 0.62 + 0.33 * routeT(d.n))
       .attr("d", d => path({ type: "LineString", coordinates: [[d.a.lon, d.a.lat], [d.b.lon, d.b.lat]] }))
-      .on("mousemove", (e, d) => tip(e, `<b>${d.a.code} – ${d.b.code}</b><br>${t("tipRoute", d.n, fmt(d.km))}`))
-      .on("mouseleave", hideTip);
+      .on("mousemove", (e, d) => tip(e, routeTip(d)))
+      .on("mouseleave", hideTip)
+      .on("click", (e, d) => { e.stopPropagation(); tip(e, routeTip(d)); });
 
     const maxA = d3.max(aps, a => a.n) || 1;
     const shown = aps.filter(a => isFront(a.ap.lon, a.ap.lat)).sort((a, b) => a.n - b.n);
@@ -652,9 +681,9 @@ footer.notes p { margin: 0; }
       .attr("r", d => 2.6 + 4 * Math.sqrt(d.n / maxA))
       .attr("cx", d => proj([d.ap.lon, d.ap.lat])[0])
       .attr("cy", d => proj([d.ap.lon, d.ap.lat])[1])
-      .on("mousemove", (e, d) => tip(e, `<b>${d.ap.code}</b> ${d.ap.city || ""}<br>${d.ap.name}<br>${flagOf(d.ap.cc)} ${regionName(d.ap.cc)} · ${t("moves", d.n)}`))
+      .on("mousemove", (e, d) => tip(e, apTip(d)))
       .on("mouseleave", hideTip)
-      .on("click", (e, d) => { e.stopPropagation(); selectAirport(d.ap.code === S.sel ? null : d.ap.code); });
+      .on("click", (e, d) => { e.stopPropagation(); selectAirport(d.ap.code === S.sel ? null : d.ap.code); if (S.sel) tip(e, apTip(d)); });
 
     const labelN = S.k >= 2 ? 40 : 12;
     const lab = shown.slice().sort((a, b) => b.n - a.n).slice(0, labelN);
@@ -800,11 +829,29 @@ footer.notes p { margin: 0; }
     tipEl.style.left = x + "px"; tipEl.style.top = (e.clientY - r.top) + "px";
   }
   function hideTip() { tipEl.hidden = true; }
+  const routeTip = d => `<b>${d.a.code} – ${d.b.code}</b><br>${t("tipRoute", d.n, fmt(d.km))}`;
+  const apTip = d => `<b>${d.ap.code}</b> ${d.ap.city || ""}<br>${d.ap.name}<br>${flagOf(d.ap.cc)} ${regionName(d.ap.cc)} · ${t("moves", d.n)}`;
+
+  // two-finger pinch zoom (registered before d3.drag, which stops touch events from reaching later listeners)
+  let pinch = null;
+  const span = tl => Math.hypot(tl[0].clientX - tl[1].clientX, tl[0].clientY - tl[1].clientY);
+  svg.node().addEventListener("touchstart", e => {
+    if (e.touches.length === 2) { pinch = { d: span(e.touches), k: S.k }; S.moving = true; hideTip(); }
+  }, { passive: true });
+  svg.node().addEventListener("touchmove", e => {
+    if (!pinch || e.touches.length !== 2) return;
+    e.preventDefault();
+    S.k = Math.max(0.8, Math.min(12, pinch.k * span(e.touches) / pinch.d)); makeProj(); draw();
+  }, { passive: false });
+  svg.node().addEventListener("touchend", e => {
+    if (pinch && e.touches.length < 2) { pinch = null; S.moving = !!S.play; draw(); }
+  });
 
   svg.call(d3.drag()
     .on("start", () => { hideTip(); S.moving = true; S.dragging = true; })
     .on("end", () => { S.moving = !!S.play; S.dragging = false; draw(); })
     .on("drag", e => {
+      if (pinch) return;
       if (S.view === "globe") {
         const s = 75 / (proj.scale());
         S.rotate = [S.rotate[0] + e.dx * s * 1.6, Math.max(-90, Math.min(90, S.rotate[1] - e.dy * s * 1.6))];
@@ -814,7 +861,7 @@ footer.notes p { margin: 0; }
       makeProj(); draw();
     }));
   svg.on("wheel", e => { e.preventDefault(); zoomBy(e.deltaY < 0 ? 1.15 : 1 / 1.15); }, { passive: false });
-  svg.on("click", () => { if (S.sel) selectAirport(null); });
+  svg.on("click", () => { hideTip(); if (S.sel) selectAirport(null); });
   function zoomBy(f) { S.k = Math.max(0.8, Math.min(12, S.k * f)); makeProj(); draw(); }
   $("zin").onclick = () => zoomBy(1.4);
   $("zout").onclick = () => zoomBy(1 / 1.4);
@@ -1015,6 +1062,11 @@ footer.notes p { margin: 0; }
     try { localStorage.setItem(LANG_KEY, LANG); } catch {}
     applyLang();
     if (S.flights.length) renderAll();
+  };
+
+  $("more").onclick = () => {
+    const open = document.querySelector(".actions").classList.toggle("open");
+    $("more").setAttribute("aria-expanded", String(open));
   };
 
   // loading
