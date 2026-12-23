@@ -23,6 +23,7 @@
   --warn: #9a5b00;
   --font-body: "BIZ UDPGothic", "Hiragino Sans", "Noto Sans JP", system-ui, sans-serif;
   --font-data: "B612 Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+  --font-num: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", "Segoe UI", Roboto, Arial, sans-serif;
   --night: rgba(18, 34, 56, .03);
 }
 @media (prefers-color-scheme: dark) {
@@ -482,19 +483,21 @@ aside.log { display: grid; gap: 14px; min-width: 0; }
 .panel h2 { margin: 0 0 8px; font-size: 11px; font-weight: 500; letter-spacing: .12em; text-transform: uppercase; color: var(--ink-soft); }
 .tally { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 14px; }
 .tally div { display: grid; }
-.tally .v { font: 400 22px/1.2 var(--font-body); font-variant-numeric: tabular-nums; }
-.tally .v small { font-size: 12px; font-weight: 500; color: var(--ink-soft); margin-left: 2px; }
+.tally .v { font: 400 22px/1.2 var(--font-num); font-variant-numeric: tabular-nums; letter-spacing: -.01em; }
+.tally .v small { font-family: var(--font-body); font-size: 12px; font-weight: 500; color: var(--ink-soft); margin-left: 2px; }
 .tally .k { font-size: 12px; color: var(--ink-soft); }
 .longest { margin-top: 12px; padding-top: 10px; border-top: 1px dashed var(--rule); font-size: 13px; }
 .longest .lg-label { font-size: 12px; color: var(--ink-soft); }
 .longest .lg-main { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 12px; }
 .longest .lg-route { font-size: 14px; }
-.longest .lg-km { font: 400 22px/1.2 var(--font-body); font-variant-numeric: tabular-nums; white-space: nowrap; }
-.longest .lg-km small { font-size: 12px; font-weight: 500; color: var(--ink-soft); margin-left: 2px; }
+.longest .lg-km { font: 400 22px/1.2 var(--font-num); font-variant-numeric: tabular-nums; letter-spacing: -.01em; white-space: nowrap; }
+.longest .lg-km small { font-family: var(--font-body); font-size: 12px; font-weight: 500; color: var(--ink-soft); margin-left: 2px; }
 .longest .lg-sub { color: var(--ink-soft); font-size: 12px; }
 ol.rank { list-style: none; margin: 0; padding: 0; display: grid; gap: 5px; }
 ol.rank li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px; align-items: baseline; font-size: 13px; }
 ol.rank li span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+ol.rank li .km { color: var(--ink-soft); font-family: var(--font-num); font-variant-numeric: tabular-nums; }
+ol.rank li .cnt { font-family: var(--font-num); font-variant-numeric: tabular-nums; }
 ol.rank li .bar { grid-column: 1 / -1; height: 3px; background: var(--rule); border-radius: 2px; overflow: hidden; margin-top: -2px; }
 ol.rank li .bar i { display: block; height: 100%; background: var(--route); }
 ol.rank li.click { cursor: pointer; }
@@ -538,7 +541,8 @@ button, .btn, .chip { -webkit-tap-highlight-color: transparent; }
   .wrap { gap: 12px; }
   .brand p { font-size: 12px; }
   .actions { width: 100%; }
-  .more-btn { display: inline-flex; margin-left: auto; min-width: 40px; justify-content: center; font-size: 16px; }
+  .more-btn { display: inline-flex; margin-left: auto; min-width: 40px; justify-content: center; }
+  .more-btn svg { width: 17px; height: 17px; display: block; }
   .help-btn { order: 1; }
   .extra { order: 2; }
   .more-btn[aria-expanded="true"] { background: var(--ink); color: var(--paper); border-color: var(--ink); }
@@ -580,11 +584,11 @@ button, .btn, .chip { -webkit-tap-highlight-color: transparent; }
         </svg>
       </div></div>
     </div>
-    <div class="actions">
+    <div class="actions open">
       <button id="csv" class="btn primary" type="button">CSVを読み込む</button>
       <input type="file" id="file" class="vh" accept=".csv,text/csv" tabindex="-1" aria-hidden="true">
       <button id="play" type="button">▶ 再生</button>
-      <button id="more" class="more-btn" type="button" aria-expanded="false" aria-controls="extra" data-i18n-aria="more" aria-label="表示の設定">⚙</button>
+      <button id="more" class="more-btn" type="button" aria-expanded="true" aria-controls="extra" data-i18n-aria="more" aria-label="表示の設定"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg></button>
       <div class="extra" id="extra">
       <div class="seg speed" role="group" id="speed" data-i18n-aria="speedGroup" aria-label="再生速度">
         <button type="button" data-speed="1" data-i18n-aria="speed1" aria-label="等速" aria-pressed="true"><svg viewBox="0 0 6 10" width="6" height="10" fill="currentColor" aria-hidden="true"><path d="M0 0L6 5L0 10Z"/></svg></button>
@@ -1205,7 +1209,7 @@ button, .btn, .chip { -webkit-tap-highlight-color: transparent; }
   }
   function renderRank(f, routes, aps) {
     let items = [];
-    if (S.rank === "routes") items = routes.slice().sort((a, b) => b.n - a.n).map(r => ({ label: `<span class="code">${r.a.code} – ${r.b.code}</span>　<span style="color:var(--ink-soft)">${fmt(r.km)} km</span>`, n: r.n }));
+    if (S.rank === "routes") items = routes.slice().sort((a, b) => b.n - a.n).map(r => ({ label: `<span class="code">${r.a.code} – ${r.b.code}</span>　<span class="km">${fmt(r.km)} km</span>`, n: r.n }));
     if (S.rank === "airports") items = aps.sort((a, b) => b.n - a.n).map(a => ({ label: `${flagOf(a.ap.cc)} <span class="code">${a.ap.code}</span>　${a.ap.city || a.ap.name}`, n: a.n, code: a.ap.code }));
     if (S.rank === "airlines") {
       const ccOf = new Map(f.map(x => [x.airline, x.alCC]));
@@ -1216,7 +1220,7 @@ button, .btn, .chip { -webkit-tap-highlight-color: transparent; }
     const max = items[0]?.n || 1;
     const unit = S.rank === "airports" || S.rank === "countries" ? t("uTimes") : t("uRank");
     $("rank").innerHTML = items.length ? items.slice(0, 10).map(it =>
-      `<li class="${it.code ? "click" : ""}" ${it.code ? `data-code="${it.code}"` : ""}><span>${it.label}</span><span class="num">${it.n}${unit}</span><span class="bar"><i style="width:${(it.n / max * 100).toFixed(1)}%${S.rank === "routes" ? ";background:" + routeColor(routeT(it.n)) : ""}"></i></span></li>`).join("")
+      `<li class="${it.code ? "click" : ""}" ${it.code ? `data-code="${it.code}"` : ""}><span>${it.label}</span><span class="cnt">${it.n}${unit}</span><span class="bar"><i style="width:${(it.n / max * 100).toFixed(1)}%${S.rank === "routes" ? ";background:" + routeColor(routeT(it.n)) : ""}"></i></span></li>`).join("")
       : `<li class="empty">${t("noData")}</li>`;
   }
   function renderSel(f) {
