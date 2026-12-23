@@ -1,0 +1,1060 @@
+<title>フライトアトラス</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=B612+Mono:wght@400;700&family=BIZ+UDPGothic:wght@400;700&display=swap">
+<style>
+/* Layout: aeronautical-chart sheet — map is the hero, a logbook column of tallies beside it, magenta routes as on real charts */
+:root {
+  --paper: #eef1ea;
+  --sheet: #f8f9f5;
+  --ink: #1b2a31;
+  --ink-soft: #55656c;
+  --rule: #cfd7cc;
+  --water: #d3e2e6;
+  --land: #e2e6d6;
+  --land-visited: #c9d8b0;
+  --border-line: #b9c3b4;
+  --route: #b0136f;
+  --route-lo: #128a94;
+  --route-soft: rgba(176, 19, 111, .22);
+  --airport: #1b2a31;
+  --hl: #0b6e8a;
+  --warn: #9a5b00;
+  --font-body: "BIZ UDPGothic", "Hiragino Sans", "Noto Sans JP", system-ui, sans-serif;
+  --font-data: "B612 Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+  --night: rgba(18, 34, 56, .017);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --paper: #0d161c; --sheet: #121e25; --ink: #e3e9e4; --ink-soft: #94a3a6; --rule: #24343d;
+    --water: #13293a; --land: #223a46; --land-visited: #2f5b47; --border-line: #34505c;
+    --route: #ff5cb1; --route-lo: #45cdd6; --route-soft: rgba(255, 92, 177, .25); --airport: #e3e9e4; --hl: #5cc8e6; --warn: #e2a64a; --night: rgba(0, 4, 10, .04);
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --paper: #0d161c; --sheet: #121e25; --ink: #e3e9e4; --ink-soft: #94a3a6; --rule: #24343d;
+  --water: #13293a; --land: #223a46; --land-visited: #2f5b47; --border-line: #34505c;
+  --route: #ff5cb1; --route-lo: #45cdd6; --route-soft: rgba(255, 92, 177, .25); --airport: #e3e9e4; --hl: #5cc8e6; --warn: #e2a64a; --night: rgba(0, 4, 10, .04);
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body {
+  background: var(--paper); color: var(--ink); font-family: var(--font-body);
+  font-size: 14px; line-height: 1.6;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 20px 40px;
+}
+.wrap { max-width: 1240px; margin: 0 auto; display: grid; gap: 18px; }
+.code, .num { font-family: var(--font-data); font-variant-numeric: tabular-nums; }
+
+header.top { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 12px 20px; }
+.brand h1 { margin: 0; font-size: clamp(22px, 3.2vw, 30px); font-weight: 700; letter-spacing: .02em; text-wrap: balance; }
+.brand p { margin: 2px 0 0; color: var(--ink-soft); font-size: 13px; }
+.source { display: inline-flex; align-items: center; gap: 6px; font-family: var(--font-data); font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--ink-soft); }
+.source .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--warn); }
+.source.mine .dot { background: var(--hl); }
+.actions { display: flex; flex-wrap: wrap; gap: 8px; }
+button, .btn {
+  font: 500 13px var(--font-body); color: var(--ink); background: var(--sheet);
+  border: 1px solid var(--rule); border-radius: 6px; padding: 7px 12px; cursor: pointer;
+  display: inline-flex; align-items: center; gap: 6px;
+}
+button:hover, .btn:hover { border-color: var(--ink-soft); }
+button:focus-visible, .btn:focus-within, .chip:focus-visible { outline: 2px solid var(--hl); outline-offset: 2px; }
+.btn.primary { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+.btn input { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+.seg { display: inline-flex; border: 1px solid var(--rule); border-radius: 6px; overflow: hidden; }
+.seg button { border: 0; border-radius: 0; }
+.seg button[aria-pressed="true"] { background: var(--ink); color: var(--paper); }
+.toggle { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; padding: 7px 4px; cursor: pointer; }
+.toggle input { accent-color: var(--hl); width: 15px; height: 15px; margin: 0; }
+.seg.speed button { font-family: var(--font-data); font-size: 12px; padding-inline: 10px; }
+#lang { font-family: var(--font-data); font-size: 12px; min-width: 64px; justify-content: center; }
+
+.main { display: grid; grid-template-columns: minmax(0, 1fr) 330px; gap: 18px; align-items: start; }
+@media (max-width: 900px) { .main { grid-template-columns: minmax(0, 1fr); } }
+
+.chart { background: var(--sheet); border: 1px solid var(--rule); border-radius: 10px; overflow: hidden; position: relative; min-width: 0; }
+.chart.drop { outline: 2px dashed var(--route); outline-offset: -8px; }
+#map { display: block; width: 100%; touch-action: none; cursor: grab; }
+#map:active { cursor: grabbing; }
+#map .ocean { fill: var(--water); }
+#map .grat { fill: none; stroke: var(--border-line); stroke-width: .5; stroke-opacity: .6; }
+#map .land { fill: var(--land); stroke: var(--border-line); stroke-width: .5; }
+#map .land.visited { fill: var(--land-visited); }
+#map .night { fill: var(--night); stroke: none; pointer-events: none; }
+#map .route { fill: none; stroke: var(--route); stroke-linecap: round; }
+#map .route.dim { stroke-opacity: .12; }
+#map .trail { fill: none; stroke: var(--ink); stroke-opacity: .75; stroke-width: 2.4; stroke-linecap: round; stroke-dasharray: 1 5; }
+#map .plane { fill: var(--ink); stroke: var(--sheet); stroke-width: 1.6; stroke-linejoin: round; pointer-events: none; }
+#map .badge rect { fill: var(--ink); }
+#map .badge text { font: 700 10px var(--font-data); fill: var(--paper); letter-spacing: .04em; }
+#map .arrive .flag { font-size: 24px; }
+#map .arrive .city { font: 700 12px var(--font-body); fill: var(--ink); paint-order: stroke; stroke: var(--sheet); stroke-width: 3.5px; }
+#map .ap { fill: var(--sheet); stroke: var(--airport); stroke-width: 1.4; cursor: pointer; }
+#map .ap.sel { fill: var(--hl); stroke: var(--hl); }
+#map .aplabel { font: 700 10px var(--font-data); fill: var(--ink); paint-order: stroke; stroke: var(--sheet); stroke-width: 3px; pointer-events: none; }
+.mapbar { position: absolute; left: 10px; right: 10px; top: 10px; display: flex; justify-content: space-between; gap: 8px; pointer-events: none; }
+.mapbar > * { pointer-events: auto; }
+.zoom { display: grid; gap: 4px; }
+.zoom button { width: 32px; height: 32px; justify-content: center; padding: 0; font: 700 16px var(--font-data); }
+.playstate { align-self: flex-start; font-family: var(--font-data); font-size: 12px; background: var(--sheet); border: 1px solid var(--rule); border-radius: 6px; padding: 4px 8px; }
+.tip { position: absolute; pointer-events: none; background: var(--ink); color: var(--paper); font-size: 12px; line-height: 1.45; padding: 6px 9px; border-radius: 6px; max-width: 240px; transform: translate(-50%, calc(-100% - 12px)); }
+.tip b { font-family: var(--font-data); }
+.years { display: flex; flex-wrap: wrap; gap: 6px; padding: 10px 12px; border-top: 1px solid var(--rule); align-items: center; }
+.legend { margin-left: auto; display: inline-flex; align-items: center; gap: 6px; font: 400 11px var(--font-data); color: var(--ink-soft); }
+.legend i { display: block; width: 84px; height: 6px; border-radius: 3px; }
+.years .lbl { font-size: 11px; letter-spacing: .08em; color: var(--ink-soft); margin-right: 4px; }
+.chip { font: 400 12px var(--font-data); padding: 3px 10px; border-radius: 999px; border: 1px solid var(--rule); background: transparent; color: var(--ink); cursor: pointer; }
+.chip[aria-pressed="true"] { background: var(--route); border-color: var(--route); color: var(--sheet); }
+
+aside.log { display: grid; gap: 14px; min-width: 0; }
+.panel { background: var(--sheet); border: 1px solid var(--rule); border-radius: 10px; padding: 14px 16px; min-width: 0; }
+.panel h2 { margin: 0 0 8px; font-size: 11px; font-weight: 500; letter-spacing: .12em; text-transform: uppercase; color: var(--ink-soft); }
+.tally { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 14px; }
+.tally div { display: grid; }
+.tally .v { font: 700 21px/1.15 var(--font-data); font-variant-numeric: tabular-nums; }
+.tally .v small { font-size: 12px; font-weight: 500; color: var(--ink-soft); margin-left: 2px; }
+.tally .k { font-size: 12px; color: var(--ink-soft); }
+.longest { margin-top: 12px; padding-top: 10px; border-top: 1px dashed var(--rule); font-size: 13px; }
+.longest .code { font-weight: 600; }
+ol.rank { list-style: none; margin: 0; padding: 0; display: grid; gap: 5px; }
+ol.rank li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px; align-items: baseline; font-size: 13px; }
+ol.rank li span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+ol.rank li .bar { grid-column: 1 / -1; height: 3px; background: var(--rule); border-radius: 2px; overflow: hidden; margin-top: -2px; }
+ol.rank li .bar i { display: block; height: 100%; background: var(--route); }
+ol.rank li.click { cursor: pointer; }
+ol.rank li.click:hover span:first-child { text-decoration: underline; }
+.tabs { display: flex; gap: 4px; margin-bottom: 10px; flex-wrap: wrap; }
+.tabs button { font-size: 12px; padding: 4px 9px; }
+.tabs button[aria-pressed="true"] { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+.selbox { border-color: var(--hl); }
+.selbox h3 { margin: 0; font-size: 16px; }
+.selbox p { margin: 2px 0 8px; color: var(--ink-soft); font-size: 12px; }
+.empty { color: var(--ink-soft); font-size: 13px; }
+
+footer.notes { display: grid; gap: 10px; font-size: 12px; color: var(--ink-soft); max-width: 75ch; }
+footer.notes p { margin: 0; }
+.warnbox { border: 1px solid var(--warn); color: var(--ink); background: var(--sheet); border-radius: 8px; padding: 10px 12px; font-size: 13px; }
+.warnbox .code { color: var(--warn); }
+.howto { font-size: 13px; color: var(--ink); }
+.howto code { font-family: var(--font-data); font-size: 12px; background: var(--sheet); border: 1px solid var(--rule); padding: 0 4px; border-radius: 4px; }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+
+<div class="wrap">
+  <header class="top">
+    <div class="brand">
+      <h1 data-i18n="title">フライトアトラス</h1>
+      <p data-i18n="subtitle">myFlightradar24の書き出しCSVから、これまでの搭乗区間を地図にします。</p>
+    </div>
+    <div class="actions">
+      <span class="source" id="source"><span class="dot"></span><span id="sourceText">サンプルデータ表示中</span></span>
+      <label class="btn primary" for="file"><span data-i18n="load">CSVを読み込む</span><input type="file" id="file" accept=".csv,text/csv"></label>
+      <button id="reset" type="button" data-i18n="reset" hidden>サンプルに戻す</button>
+      <div class="seg" role="group" data-i18n-aria="viewGroup" aria-label="地図の種類">
+        <button id="vGlobe" type="button" data-i18n="globe" aria-pressed="true">地球儀</button>
+        <button id="vFlat" type="button" data-i18n="flat" aria-pressed="false">平面</button>
+      </div>
+      <button id="play" type="button">▶ 時系列で再生</button>
+      <div class="seg speed" role="group" id="speed" data-i18n-aria="speedGroup" aria-label="再生速度">
+        <button type="button" data-speed="1" aria-pressed="true">1×</button>
+        <button type="button" data-speed="2" aria-pressed="false">2×</button>
+        <button type="button" data-speed="3" aria-pressed="false">3×</button>
+      </div>
+      <div class="seg" role="group" data-i18n-aria="themeGroup" aria-label="表示テーマ">
+        <button id="tAuto" type="button" data-i18n="tAuto" aria-pressed="true">自動</button>
+        <button id="tLight" type="button" data-i18n="tLight" aria-pressed="false">ライト</button>
+        <button id="tDark" type="button" data-i18n="tDark" aria-pressed="false">ダーク</button>
+      </div>
+      <label class="toggle" for="codeToggle"><input type="checkbox" id="codeToggle" checked><span data-i18n="codeToggle">航空会社コード</span></label>
+      <button id="lang" type="button" lang="en">EN</button>
+    </div>
+  </header>
+
+  <div class="main">
+    <section class="chart" id="chart" data-i18n-aria="chartAria" aria-label="フライト地図">
+      <svg id="map" role="img" data-i18n-aria="mapAria" aria-label="搭乗した区間の地図"></svg>
+      <div class="mapbar">
+        <span class="playstate num" id="playstate" hidden></span>
+        <span></span>
+        <div class="zoom">
+          <button type="button" id="zin" data-i18n-aria="zin" aria-label="拡大">+</button>
+          <button type="button" id="zout" data-i18n-aria="zout" aria-label="縮小">−</button>
+          <button type="button" id="zfit" data-i18n-aria="zfit" aria-label="全体表示">⌂</button>
+        </div>
+      </div>
+      <div class="tip" id="tip" hidden></div>
+      <div class="years" id="years"></div>
+    </section>
+
+    <aside class="log">
+      <div class="panel selbox" id="selbox" hidden></div>
+      <div class="panel">
+        <h2 id="tallyTitle">集計</h2>
+        <div class="tally" id="tally"></div>
+        <div class="longest" id="longest"></div>
+      </div>
+      <div class="panel">
+        <div class="tabs" role="group" data-i18n-aria="rankGroup" aria-label="ランキングの種類">
+          <button type="button" data-rank="routes" data-i18n="rRoutes" aria-pressed="true">区間</button>
+          <button type="button" data-rank="airports" data-i18n="rAirports" aria-pressed="false">空港</button>
+          <button type="button" data-rank="airlines" data-i18n="rAirlines" aria-pressed="false">航空会社</button>
+          <button type="button" data-rank="aircraft" data-i18n="rAircraft" aria-pressed="false">機種</button>
+          <button type="button" data-rank="countries" data-i18n="rCountries" aria-pressed="false">国・地域</button>
+        </div>
+        <ol class="rank" id="rank"></ol>
+      </div>
+    </aside>
+  </div>
+
+  <footer class="notes">
+    <div class="warnbox" id="warn" hidden></div>
+    <p class="howto" data-i18n-html="howto"></p>
+    <p data-i18n="privacy"></p>
+    <p data-i18n="notes"></p>
+  </footer>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.9.0/d3.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/topojson/3.0.2/topojson.min.js"></script>
+<script>/*DATA*/</script>
+<script>
+(() => {
+  const R_EARTH = 6371, EQUATOR = 40075;
+  const STORE_KEY = "flightatlas.csv.v1";
+
+  // ---------- reference data ----------
+  const byIata = new Map(), byIcao = new Map();
+  for (const line of window.AIRPORTS_RAW.split("\n")) {
+    const [iata, icao, lat, lon, cc, name, city] = line.split("|");
+    // "Paris (Roissy-en-France, Val-d'Oise)" → "Paris"
+    const a = { iata, icao, lat: +lat, lon: +lon, cc, name, city: (city || "").replace(/\s*\(.*\)\s*$/, ""), code: iata || icao };
+    if (iata) byIata.set(iata, a);
+    if (icao) byIcao.set(icao, a);
+  }
+  // two resolutions: coarse (110m) while the map moves, detailed (50m) at rest
+  const geo = t => ({ countries: topojson.feature(t, t.objects.countries).features,
+                      borders: topojson.mesh(t, t.objects.countries, (a, b) => a !== b) });
+  const WORLD = { coarse: geo(window.WORLD_TOPO_110), fine: geo(window.WORLD_TOPO_50) };
+
+  // day/night: point where the sun is overhead (NOAA approximation)
+  function subsolar(d) {
+    const doy = (d - Date.UTC(d.getUTCFullYear(), 0, 0)) / 864e5;
+    const g = 2 * Math.PI / 365 * (doy - 1 + (d.getUTCHours() - 12) / 24);
+    const eqTime = 229.18 * (0.000075 + 0.001868 * Math.cos(g) - 0.032077 * Math.sin(g) - 0.014615 * Math.cos(2 * g) - 0.040849 * Math.sin(2 * g));
+    const decl = 0.006918 - 0.399912 * Math.cos(g) + 0.070257 * Math.sin(g) - 0.006758 * Math.cos(2 * g) + 0.000907 * Math.sin(2 * g) - 0.002697 * Math.cos(3 * g) + 0.00148 * Math.sin(3 * g);
+    const mins = d.getUTCHours() * 60 + d.getUTCMinutes() + d.getUTCSeconds() / 60;
+    return [-(mins + eqTime - 720) / 4, decl * 180 / Math.PI];
+  }
+  // thin stacked rings from just past the sunset line (sun 0°) to astronomical night (sun 18° below):
+  // each adds a little shade, so twilight reads as a smooth gradient
+  const TWILIGHT = d3.range(91.5, 71.9, -1.5);
+  function nightShapes() {
+    const [lon, lat] = subsolar(new Date());
+    const anti = [lon + 180, -lat];
+    return TWILIGHT.map(r => d3.geoCircle().center(anti).radius(r).precision(2)());
+  }
+  // ---------- language ----------
+  const LANG_KEY = "flightatlas.lang";
+  const I18N = {
+    ja: {
+      title: "フライトアトラス",
+      subtitle: "myFlightradar24の書き出しCSVから、これまでの搭乗区間を地図にします。",
+      load: "CSVを読み込む", reset: "サンプルに戻す", viewGroup: "地図の種類", globe: "地球儀", flat: "平面",
+      play: "▶ 時系列で再生", stop: "■ 停止", codeToggle: "航空会社コード",
+      langBtn: "EN", langAria: "Switch to English",
+      chartAria: "フライト地図", mapAria: "搭乗した区間の地図", zin: "拡大", zout: "縮小", zfit: "全体表示",
+      rankGroup: "ランキングの種類", rRoutes: "区間", rAirports: "空港", rAirlines: "航空会社", rAircraft: "機種", rCountries: "国・地域",
+      sample: "サンプルデータ表示中", mine: n => `あなたのCSV · ${n}便`,
+      tallyAll: "集計 · 全期間", tallyYear: y => `集計 · ${y}年`,
+      uFlights: "便", kFlights: "フライト", kDist: "総距離（大圏）", uLaps: "周", kLaps: "地球（赤道 40,075 km）",
+      uHours: "時間", kHours: "搭乗時間", kAirports: "空港", kCountries: "国・地域",
+      longest: "最長区間", noFlights: "この期間のフライトはありません。",
+      uTimes: "回", uRank: "便", noData: "データがありません（機種・航空会社が空欄のCSVもあります）。",
+      selTitle: "選択中の空港", moves: n => `発着 ${n}回`, clearSel: "選択を解除",
+      speedGroup: "再生速度", themeGroup: "表示テーマ", tAuto: "自動", tLight: "ライト", tDark: "ダーク",
+      year: "年", all: "すべて", unknown: "不明", legend: "搭乗回数", legendUnit: "回",
+      tipRoute: (n, km) => `${n}回 · ${km} km`,
+      warnMissing: (list, more) => `空港を特定できなかった区間があり、地図から外しています：${list}${more ? " ほか" : ""}。空港コードがIATA（3文字）かICAO（4文字）で書かれているか確認してください。`,
+      listSep: "、",
+      errEmpty: "CSVに行がありません。myFlightradar24の書き出しファイルか確認してください。",
+      errCols: "「From」「To」の列が見つかりません。myFlightradar24から書き出したCSVを選んでください。",
+      errNone: "地図にできる区間が1件もありませんでした。From・To列に空港コードが入っているか確認してください。",
+      howto: "使い方：myFlightradar24の <code>Settings → Export</code> でCSVを書き出し、「CSVを読み込む」で選ぶか、地図の上にドラッグしてください。ドラッグで回転、空港をクリックするとその空港の区間だけを強調します。",
+      privacy: "読み込んだCSVはこのブラウザの中だけで処理され、どこにも送信されません。次に開いたときのために、このブラウザに保存されます。",
+      notes: "線は空港間の大圏ルートで、実際の飛行経路ではありません。再生中の機体アイコンはCSVの機種から、ナローボディ・ワイドボディ・4発機・リージョナルジェット・ターボプロップの5種類で描き分けています。地図の影はいまこの瞬間の夜の側で、縁のグラデーションは薄明を表します。地球儀の背景の星空は飾りで、実際の星の配置ではありません。数字と空港コードには、Airbusがコックピット表示用に開発した書体B612を使っています。空港座標はOurAirports（パブリックドメイン）、国境はNatural Earth（world-atlas）を使用しています。"
+    },
+    en: {
+      title: "Flight Atlas",
+      subtitle: "Maps every flight in your myFlightradar24 CSV export.",
+      load: "Load CSV", reset: "Back to sample", viewGroup: "Map type", globe: "Globe", flat: "Flat",
+      play: "▶ Play in order", stop: "■ Stop", codeToggle: "Airline code",
+      langBtn: "日本語", langAria: "日本語に切り替える",
+      chartAria: "Flight map", mapAria: "Map of flown routes", zin: "Zoom in", zout: "Zoom out", zfit: "Fit all",
+      rankGroup: "Ranking type", rRoutes: "Routes", rAirports: "Airports", rAirlines: "Airlines", rAircraft: "Aircraft", rCountries: "Countries",
+      sample: "Showing sample data", mine: n => `Your CSV · ${n} flights`,
+      tallyAll: "Totals · all time", tallyYear: y => `Totals · ${y}`,
+      uFlights: "", kFlights: "Flights", kDist: "Distance (great circle)", uLaps: "×", kLaps: "Around the Earth (equator 40,075 km)",
+      uHours: "h", kHours: "Time in the air", kAirports: "Airports", kCountries: "Countries & regions",
+      longest: "Longest", noFlights: "No flights in this period.",
+      uTimes: "", uRank: "", noData: "No data (some CSVs leave aircraft and airline blank).",
+      selTitle: "Selected airport", moves: n => `${n} departures & arrivals`, clearSel: "Clear selection",
+      speedGroup: "Playback speed", themeGroup: "Theme", tAuto: "Auto", tLight: "Light", tDark: "Dark",
+      year: "Year", all: "All", unknown: "Unknown", legend: "Times flown", legendUnit: "×",
+      tipRoute: (n, km) => `${n}× · ${km} km`,
+      warnMissing: (list, more) => `Some flights were left off the map because their airport couldn't be identified: ${list}${more ? " and more" : ""}. Check that the airports are written as IATA (3-letter) or ICAO (4-letter) codes.`,
+      listSep: ", ",
+      errEmpty: "This CSV has no rows. Check that it is a myFlightradar24 export.",
+      errCols: "Couldn't find the From and To columns. Choose a CSV exported from myFlightradar24.",
+      errNone: "None of the flights could be mapped. Check that the From and To columns contain airport codes.",
+      howto: "How to use: in myFlightradar24 go to <code>Settings → Export</code>, download the CSV, then choose it with “Load CSV” or drop it onto the map. Drag to rotate; click an airport to highlight only its routes.",
+      privacy: "Your CSV is processed only in this browser and is never uploaded. It is saved in this browser so it's there the next time you open the page.",
+      notes: "Lines are great-circle routes between airports, not the paths actually flown. During playback the aircraft icon follows the CSV's aircraft type: narrow-body, wide-body, four-engine, regional jet or turboprop. The shaded side of the map is where it is night right now; the soft edge is twilight. The starfield behind the globe is decorative, not a real sky. Numbers and airport codes are set in B612, the typeface Airbus developed for cockpit displays. Airport positions from OurAirports (public domain); borders from Natural Earth via world-atlas."
+    }
+  };
+  let LANG = "ja";
+  try { const v = localStorage.getItem(LANG_KEY); if (v === "en" || v === "ja") LANG = v; } catch {}
+  const t = (k, ...a) => { const v = I18N[LANG][k]; return typeof v === "function" ? v(...a) : v; };
+  let regionName = cc => cc;
+  function setRegionNames() {
+    regionName = cc => cc;
+    try { const dn = new Intl.DisplayNames([LANG], { type: "region" }); regionName = cc => { try { return dn.of(cc) || cc; } catch { return cc; } }; } catch {}
+  }
+  setRegionNames();
+  // country code → flag emoji (regional indicator letters)
+  const flagOf = cc => /^[A-Z]{2}$/.test(cc || "") ? String.fromCodePoint(...[...cc].map(c => 0x1F1E6 + c.charCodeAt(0) - 65)) : "";
+
+  // ---------- sample (myFlightradar24 export format) ----------
+  // fictional Amsterdam-based traveller, 41 flights 2022–2026 (also shipped as sample_flights.csv)
+  const SAMPLE = `Date,Flight number,From,To,Dep time,Arr time,Duration,Airline,Aircraft,Registration,Seat number,Seat type,Flight class,Flight reason,Note,Dep_id,Arr_id,Airline_id,Aircraft_id
+2022-02-11,KL1007,Amsterdam / Amsterdam Airport Schiphol (AMS/EHAM),London / London Heathrow Airport (LHR/EGLL),07:10:00,07:30:00,01:20:00,KLM (KL/KLM),Embraer 190 (E190),PH-EZA,,,,,,,,,
+2022-02-13,KL1022,London / London Heathrow Airport (LHR/EGLL),Amsterdam / Amsterdam Airport Schiphol (AMS/EHAM),18:40:00,21:00:00,01:20:00,KLM (KL/KLM),Embraer 190 (E190),PH-EZB,,,,,,,,,
+2022-04-15,KL1665,Amsterdam / Amsterdam Airport Schiphol (AMS/EHAM),Barcelona / Josep Tarradellas Barcelona-El Prat Airport (BCN/LEBL),09:30:00,11:45:00,02:15:00,KLM (KL/KLM),Boeing 737-800 (B738),PH-BXA,,,,,,,,,
+2022-04-19,KL1670,Barcelona / Josep Tarradellas Barcelona-El Prat Airport (BCN/LEBL),Amsterdam / Amsterdam Airport Schiphol (AMS/EHAM),12:40:00,15:00:00,02:20:00,KLM (KL/KLM),Boeing 737-800 (B738),PH-BXB,,,,,,,,,
+2022-07-02,KL601,Amsterdam / Amsterdam Airport Schiphol (AMS/EHAM),Los Angeles / Los Angeles International Airport (LAX/KLAX),10:00:00,12:00:00,11:00:00,KLM (KL/KLM),Boeing 787-10 (B78X),PH-BKA,,,,,,,,,
+2022-07-09,AS1034,Los Angeles / Los Angeles International Airport (LAX/KLAX),Seattle / Seattle–Tacoma International Airport (SEA/KSEA),08:15:00,11:00:00,02:45:00,Alaska Airlines (AS/ASA),Boeing 737-900 (B739),N401AS,,,,,,,,,
+2022-07-14,DL144,Seattle / Seattle–Tacoma International Airport (SEA/KSEA),Amsterdam / Amsterdam Airport Schiphol (AMS/EHAM),13:40:00,08:25:00,09:45:00,Delta Air Lines (DL/DAL),Airbus A330-900 (A339),N401DZ,,,,,,,,,
+2022-12-18,KL835,Amsterdam / Amsterdam Airport Schiphol (AMS/EHAM),Singapore / Singapore Changi Airport (SIN/WSSS),20:55:00,16:25:00,12:30:00,KLM (KL/KLM),Boeing 777-300ER (B77W),PH-BVA,,,,,,,,,
+2022-12-24,SQ221,Singapore / Singapore Changi Airport (SIN/WSSS),Sydney / Sydney Kingsford Smith International Airport (SYD/YSSY),20:10:00,07:00:00,07:50:00,Singapore Airlines (SQ/SIA),Airbus A380-800 (A388),9V-SKS,,,,,,,,,
+2023-01-03,SQ232,Sydney / Sydney Kingsford Smith International Airport (SYD/YSSY),Singapore / Singapore Changi Airport (SIN/WSSS),11:40:00,17:50:00,08:10:00,Singapore Airlines (SQ/SIA),Airbus A350-900 (A359),9V-SMA,,,,,,,,,
+2023-01-04,SQ324,Singapore / Singapore Changi Airport (SIN/WSSS),Amsterdam / Amsterdam Airport Schiphol (AMS/EHAM),23:55:00,07:15:00,13:20:00,Singapore Airlines (SQ/SIA),Airbus A350-900 (A359),9V-SMB,,,,,,,,,
+2023-03-10,KL1007,Amsterdam / Amsterdam Airport Schiphol (AMS/EHAM),London / London Heathrow Airport (LHR/EGLL),07:10:00,07:30:00,01:20:00,KLM (KL/KLM),Embraer 190 (E190),PH-EZC,,,,,,,,,
+2023-03-12,KL1022,London / London Heathrow Airport (LHR/EGLL),Amsterdam / Amsterdam Airport Schiphol (AMS/EHAM),18:40:00,21:00:00,01:20:00,KLM (KL/KLM),Embraer 190 (E190),PH-EZD,,,,,,,,,
+2023-05-19,KL1691,Amsterdam / Amsterdam Airport Schiphol (AMS/EHAM),Lisbon / Lisbon Humberto Delgado Airport (LIS/LPPT),09:50:00,11:45:00,02:55:00,KLM (KL/KLM),Boeing 737-800 (B738),PH-BXC,,,,,,,,,
+2023-05-23,KL1696,Lisbon / Lisbon Humberto Delgado Airport (LIS/LPPT),Amsterdam / Amsterdam Airport Schiphol (AMS/EHAM),12:45:00,16:35:00,02:50:00,KLM (KL/KLM),Boeing 737-800 (B738),PH-BXD,,,,,,,,,
+2023-08-04,KL1183,Amsterdam / Amsterdam Airport Schiphol (AMS/EHAM),"Bergen / Bergen Airport, Flesland (BGO/ENBR)",09:35:00,11:10:00,01:35:00,KLM (KL/KLM),Embraer 190 (E190),PH-EZE,,,,,,,,,
+2023-08-07,WF524,"Bergen / Bergen Airport, Flesland (BGO/ENBR)",Ålesund / Ålesund Airport (AES/ENAL),10:20:00,11:10:00,00:50:00,Widerøe (WF/WIF),De Havilland Canada Dash 8-400 (DH8D),LN-WDA,,,,,,,,,
+2023-08-10,SK4001,Ålesund / Ålesund Airport (AES/ENAL),Oslo / Oslo-Gardermoen International Airport (OSL/ENGM),07:00:00,07:55:00,00:55:00,Scandinavian Airlines (SK/SAS),Airbus A320neo (A20N),SE-ROA,,,,,,,,,
+2023-08-11,KL1144,Oslo / Oslo-Gardermoen International Airport (OSL/ENGM),Amsterdam / Amsterdam Airport Schiphol (AMS/EHAM),11:25:00,13:10:00,01:45:00,KLM (KL/KLM),Boeing 737-700 (B737),PH-BGA,,,,,,,,,
+2023-11-02,KL597,Amsterdam / Amsterdam Airport Schiphol (AMS/EHAM),Cape Town / Cape Town International Airport (CPT/FACT),10:05:00,21:50:00,11:45:00,KLM (KL/KLM),Boeing 777-200ER (B772),PH-BQA,,,,,,,,,
+2023-11-12,KL598,Cape Town / Cape Town International Airport (CPT/FACT),Amsterdam / Amsterdam Airport Schiphol (AMS/EHAM),23:55:00,11:30:00,11:35:00,KLM (KL/KLM),Boeing 777-200ER (B772),PH-BQB,,,,,,,,,
+2024-02-09,KL1007,Amsterdam / Amsterdam Airport Schiphol (AMS/EHAM),London / London Heathrow Airport (LHR/EGLL),07:10:00,07:30:00,01:20:00,KLM (KL/KLM),Embraer 190 (E190),PH-EZF,,,,,,,,,
+2024-02-11,KL1022,London / London Heathrow Airport (LHR/EGLL),Amsterdam / Amsterdam Airport Schiphol (AMS/EHAM),18:40:00,21:00:00,01:20:00,KLM (KL/KLM),Embraer 190 (E190),PH-EZG,,,,,,,,,
+2024-04-12,KL1665,Amsterdam / Amsterdam Airport Schiphol (AMS/EHAM),Barcelona / Josep Tarradellas Barcelona-El Prat Airport (BCN/LEBL),09:30:00,11:45:00,02:15:00,KLM (KL/KLM),Boeing 737-800 (B738),PH-BXE,,,,,,,,,
+2024-04-15,KL1670,Barcelona / Josep Tarradellas Barcelona-El Prat Airport (BCN/LEBL),Amsterdam / Amsterdam Airport Schiphol (AMS/EHAM),12:40:00,15:00:00,02:20:00,KLM (KL/KLM),Boeing 737-800 (B738),PH-BXF,,,,,,,,,
+2024-06-20,KL641,Amsterdam / Amsterdam Airport Schiphol (AMS/EHAM),New York / John F. Kennedy International Airport (JFK/KJFK),10:25:00,12:50:00,08:25:00,KLM (KL/KLM),Boeing 787-9 (B789),PH-BHA,,,,,,,,,
+2024-06-24,B6318,New York / John F. Kennedy International Airport (JFK/KJFK),Boston / Boston Logan International Airport (BOS/KBOS),09:00:00,10:15:00,01:15:00,JetBlue Airways (B6/JBU),Airbus A220-300 (BCS3),N3008J,,,,,,,,,
+2024-06-28,DL162,Boston / Boston Logan International Airport (BOS/KBOS),Amsterdam / Amsterdam Airport Schiphol (AMS/EHAM),21:50:00,10:55:00,07:05:00,Delta Air Lines (DL/DAL),Airbus A330-300 (A333),N806NW,,,,,,,,,
+2024-09-13,KL1599,Amsterdam / Amsterdam Airport Schiphol (AMS/EHAM),Rome / Rome–Fiumicino Leonardo da Vinci International Airport (FCO/LIRF),08:45:00,11:05:00,02:20:00,KLM (KL/KLM),Boeing 737-800 (B738),PH-BXG,,,,,,,,,
+2024-09-17,KL1602,Rome / Rome–Fiumicino Leonardo da Vinci International Airport (FCO/LIRF),Amsterdam / Amsterdam Airport Schiphol (AMS/EHAM),12:10:00,14:35:00,02:25:00,KLM (KL/KLM),Boeing 737-800 (B738),PH-BXH,,,,,,,,,
+2024-12-01,EK148,Amsterdam / Amsterdam Airport Schiphol (AMS/EHAM),Dubai / Dubai International Airport (DXB/OMDB),15:15:00,00:40:00,06:25:00,Emirates (EK/UAE),Airbus A380-800 (A388),A6-EUA,,,,,,,,,
+2024-12-08,EK147,Dubai / Dubai International Airport (DXB/OMDB),Amsterdam / Amsterdam Airport Schiphol (AMS/EHAM),07:35:00,12:10:00,07:35:00,Emirates (EK/UAE),Airbus A380-800 (A388),A6-EUB,,,,,,,,,
+2025-03-07,KL1007,Amsterdam / Amsterdam Airport Schiphol (AMS/EHAM),London / London Heathrow Airport (LHR/EGLL),07:10:00,07:30:00,01:20:00,KLM (KL/KLM),Embraer 190 (E190),PH-EZH,,,,,,,,,
+2025-03-09,KL1022,London / London Heathrow Airport (LHR/EGLL),Amsterdam / Amsterdam Airport Schiphol (AMS/EHAM),18:40:00,21:00:00,01:20:00,KLM (KL/KLM),Embraer 190 (E190),PH-EZI,,,,,,,,,
+2025-05-16,KL1665,Amsterdam / Amsterdam Airport Schiphol (AMS/EHAM),Barcelona / Josep Tarradellas Barcelona-El Prat Airport (BCN/LEBL),09:30:00,11:45:00,02:15:00,KLM (KL/KLM),Boeing 737-800 (B738),PH-BXI,,,,,,,,,
+2025-05-19,KL1670,Barcelona / Josep Tarradellas Barcelona-El Prat Airport (BCN/LEBL),Amsterdam / Amsterdam Airport Schiphol (AMS/EHAM),12:40:00,15:00:00,02:20:00,KLM (KL/KLM),Boeing 737-800 (B738),PH-BXK,,,,,,,,,
+2025-08-01,KL791,Amsterdam / Amsterdam Airport Schiphol (AMS/EHAM),São Paulo / São Paulo/Guarulhos–Governor André Franco Montoro International Airport (GRU/SBGR),11:25:00,19:20:00,11:55:00,KLM (KL/KLM),Boeing 787-9 (B789),PH-BHB,,,,,,,,,
+2025-08-06,LA3912,São Paulo / São Paulo/Guarulhos–Governor André Franco Montoro International Airport (GRU/SBGR),Rio De Janeiro / Rio de Janeiro Galeão – Tom Jobim International Airport (GIG/SBGL),08:00:00,09:00:00,01:00:00,LATAM Airlines (LA/LAN),Airbus A320 (A320),PR-MYA,,,,,,,,,
+2025-08-12,KL706,Rio De Janeiro / Rio de Janeiro Galeão – Tom Jobim International Airport (GIG/SBGL),Amsterdam / Amsterdam Airport Schiphol (AMS/EHAM),18:45:00,10:50:00,11:05:00,KLM (KL/KLM),Boeing 787-10 (B78X),PH-BKB,,,,,,,,,
+2026-02-20,KL1007,Amsterdam / Amsterdam Airport Schiphol (AMS/EHAM),London / London Heathrow Airport (LHR/EGLL),07:10:00,07:30:00,01:20:00,KLM (KL/KLM),Embraer 190 (E190),PH-EZK,,,,,,,,,
+2026-02-22,KL1022,London / London Heathrow Airport (LHR/EGLL),Amsterdam / Amsterdam Airport Schiphol (AMS/EHAM),18:40:00,21:00:00,01:20:00,KLM (KL/KLM),Embraer 190 (E190),PH-EZL,,,,,,,,,`;
+
+  // ---------- CSV parsing ----------
+  function parseCSV(text) {
+    const rows = []; let row = [], f = "", q = false;
+    text = text.replace(/^﻿/, "");
+    for (let i = 0; i < text.length; i++) {
+      const c = text[i];
+      if (q) {
+        if (c === '"') { if (text[i + 1] === '"') { f += '"'; i++; } else q = false; }
+        else f += c;
+      } else if (c === '"') q = true;
+      else if (c === ",") { row.push(f); f = ""; }
+      else if (c === "\n" || c === "\r") {
+        if (c === "\r" && text[i + 1] === "\n") i++;
+        row.push(f); f = ""; if (row.some(v => v.trim() !== "")) rows.push(row); row = [];
+      } else f += c;
+    }
+    row.push(f); if (row.some(v => v.trim() !== "")) rows.push(row);
+    return rows;
+  }
+  function findAirport(s) {
+    if (!s) return null;
+    s = s.trim();
+    const inParen = s.match(/\(([^()]*)\)\s*$/);
+    const tokens = (inParen ? inParen[1] : s).toUpperCase().split(/[\/\s,]+/).filter(Boolean);
+    for (const t of tokens) if (t.length === 3 && byIata.has(t)) return byIata.get(t);
+    for (const t of tokens) if (t.length === 4 && byIcao.has(t)) return byIcao.get(t);
+    return null;
+  }
+  const stripParen = s => (s || "").replace(/\s*\([^()]*\)\s*$/, "").trim();
+  function parseDur(s) {
+    const m = (s || "").match(/^(\d+):(\d{2})(?::(\d{2}))?$/);
+    return m ? (+m[1]) + (+m[2]) / 60 : null;
+  }
+  // 航空会社の表示名の置き換え（キーは2文字コード）。直したい航空会社が増えたら1行ずつ足す
+  const AIRLINE_NAMES = { ZG: "Zip Air" };
+  // "Japan Airlines (JL/JAL)" → "JL"; falls back to the flight number's prefix
+  function airlineCode(airline, no) {
+    const m = (airline || "").match(/\(([^()]*)\)\s*$/);
+    if (m) { const c = m[1].split("/").map(x => x.trim()).find(x => /^[A-Z0-9]{2}$/.test(x)); if (c) return c; }
+    const n = (no || "").match(/^([A-Z0-9]{2})\d/);
+    return n ? n[1] : "";
+  }
+  // aircraft family from the type name / ICAO type code, e.g. "Boeing 787-9 (B789)"
+  function aircraftClass(raw) {
+    const s = (raw || "").toUpperCase();
+    if (/A38\d|A380|B74\d|747|A34\d|A340|AN-?124|AN-?225|IL-?96|B-?52/.test(s)) return "quad";
+    if (/ATR|DH8|DHC-?8|DASH|Q400|SAAB|SF34|JS41|BEECH|B190|DO-?328|D328|F50|FOKKER 50|TWIN OTTER|DHC-?6|L410|CESSNA 208|C208|KING AIR/.test(s)) return "prop";
+    if (/CRJ|E1[3-9]\d|E17\d|E19\d|E75|E29\d|ERJ|EMBRAER (1[3-9]|E1|E17|E19|175|190|195)|E-?JET|SSJ|SUKHOI|ARJ|C909|MRJ|SPACEJET|AVRO|RJ\d{2}|BAE 146|F70|F100|FOKKER (70|100)|DORNIER/.test(s)) return "regional";
+    if (/B77\d|B78\d|B76\d|77[0-9X]|78[0-9X]|76[0-9]|A33\d|A35\d|A30\d|A330|A350|A300|A310|MD-?11|DC-?10|L-?1011|IL-?86|C929/.test(s)) return "wide";
+    return "narrow";
+  }
+  function toFlights(text) {
+    const rows = parseCSV(text);
+    if (rows.length < 2) throw new Error(t("errEmpty"));
+    const head = rows[0].map(h => h.trim().toLowerCase());
+    const col = name => head.indexOf(name);
+    const iFrom = col("from"), iTo = col("to"), iDate = col("date");
+    if (iFrom < 0 || iTo < 0) throw new Error(t("errCols"));
+    const g = (r, n) => { const i = col(n); return i < 0 ? "" : (r[i] || "").trim(); };
+    const flights = [], missing = new Map();
+    for (const r of rows.slice(1)) {
+      const from = findAirport(r[iFrom]), to = findAirport(r[iTo]);
+      if (!from || !to) {
+        for (const [raw, a] of [[r[iFrom], from], [r[iTo], to]]) if (!a && raw) missing.set(raw.trim(), (missing.get(raw.trim()) || 0) + 1);
+        continue;
+      }
+      if (from === to) continue;
+      const date = iDate >= 0 ? (r[iDate] || "").trim().slice(0, 10) : "";
+      const alCode = airlineCode(g(r, "airline"), g(r, "flight number"));
+      flights.push({
+        date, year: /^\d{4}/.test(date) ? date.slice(0, 4) : "?",
+        no: g(r, "flight number"), from, to,
+        airline: AIRLINE_NAMES[alCode] || stripParen(g(r, "airline")), aircraft: stripParen(g(r, "aircraft")),
+        alCode, acClass: aircraftClass(g(r, "aircraft")),
+        reg: g(r, "registration"), hours: parseDur(g(r, "duration")),
+        km: d3.geoDistance([from.lon, from.lat], [to.lon, to.lat]) * R_EARTH
+      });
+    }
+    flights.sort((a, b) => a.date.localeCompare(b.date));
+    return { flights, missing };
+  }
+
+  // ---------- state ----------
+  const S = { flights: [], missing: new Map(), mine: false, year: "all", sel: null, view: "globe", rank: "routes",
+              rotate: [-139, -30], k: 1, play: null, flatT: [0, 0] };
+  const $ = id => document.getElementById(id);
+  const svg = d3.select("#map");
+  // space behind the globe: black sky, a tiled star field that drifts as the globe turns, an atmosphere glow
+  const defs = svg.append("defs");
+  const starPat = defs.append("pattern").attr("id", "stars").attr("patternUnits", "userSpaceOnUse").attr("width", 560).attr("height", 560);
+  {
+    const rnd = d3.randomLcg(7);
+    for (let i = 0; i < 150; i++) {
+      const big = rnd() < 0.08;
+      starPat.append("circle").attr("cx", (rnd() * 560).toFixed(1)).attr("cy", (rnd() * 560).toFixed(1))
+        .attr("r", big ? 0.9 + rnd() * 0.6 : 0.25 + rnd() * 0.55)
+        .attr("fill", rnd() < 0.15 ? "#ffe9c4" : rnd() < 0.3 ? "#cfe0ff" : "#ffffff")
+        .attr("fill-opacity", (0.35 + rnd() * 0.6).toFixed(2));
+    }
+  }
+  const glow = defs.append("radialGradient").attr("id", "atmo").attr("gradientUnits", "userSpaceOnUse");
+  glow.append("stop").attr("class", "g0").attr("stop-color", "#7fb6ff").attr("stop-opacity", 0.5);
+  glow.append("stop").attr("class", "g1").attr("stop-color", "#4a7fd6").attr("stop-opacity", 0.16);
+  glow.append("stop").attr("offset", 1).attr("stop-color", "#1b3a73").attr("stop-opacity", 0);
+  const gSpace = svg.append("g").attr("class", "space");
+  const spaceSky = gSpace.append("rect").attr("fill", "#03060c");
+  const spaceStars = gSpace.append("rect").attr("fill", "url(#stars)");
+  const spaceGlow = gSpace.append("circle").attr("fill", "url(#atmo)");
+  const gSphere = svg.append("path").attr("class", "ocean");
+  const gGrat = svg.append("path").attr("class", "grat");
+  const gLand = svg.append("g");
+  const gBorder = svg.append("path").attr("class", "land").style("fill", "none");
+  const gNight = svg.append("g");
+  const gRoutes = svg.append("g");
+  const gAps = svg.append("g");
+  const gLabels = svg.append("g");
+  const gPlane = svg.append("g");
+  // Top-down aircraft silhouettes, nose pointing up (−y), centred on the middle.
+  // L length, S wingspan, sweep = how far back the wingtip sits, w fuselage width,
+  // c root chord, ts tailplane span, eng = engine positions along each wing, rear = tail-mounted engines.
+  const AIRFRAMES = {
+    narrow:   { L: 24, S: 22, sweep: 5.6, w: 3.8, c: 6,   ts: 8.5, eng: [5.2] },
+    wide:     { L: 28, S: 27, sweep: 7,   w: 4.8, c: 7.6, ts: 10,  eng: [6.4] },
+    quad:     { L: 30, S: 29, sweep: 8,   w: 5.2, c: 8.2, ts: 11,  eng: [5.6, 10] },
+    regional: { L: 21, S: 17, sweep: 3.6, w: 3.2, c: 4.8, ts: 7,   eng: [], rear: true },
+    prop:     { L: 20, S: 22, sweep: 0.4, w: 3.2, c: 4.2, ts: 7.4, eng: [4.4], prop: true }
+  };
+  function airframePath(a) {
+    const n = -a.L / 2, tl = a.L / 2, hw = a.w / 2, y0 = -a.L * 0.1;
+    const tipF = y0 + a.sweep, tipB = tipF + a.c * 0.38, rootB = y0 + a.c;
+    const tR = tl - a.L * 0.2, tTip = tR + a.sweep * 0.5, tTipB = tTip + 1.7;
+    const right = [[hw, n + a.w * 1.3], [hw, y0], [a.S / 2, tipF], [a.S / 2, tipB], [hw, rootB],
+                   [hw, tR], [a.ts / 2, tTip], [a.ts / 2, tTipB], [hw * 0.7, tl - 0.6], [0, tl]];
+    const pts = right.concat(right.slice(0, -1).reverse().map(([x, y]) => [-x, y]));
+    let d = `M0,${n} C${hw * 0.75},${n} ${hw},${n + a.w * 0.6} ` + pts.map(([x, y]) => `${x.toFixed(2)},${y.toFixed(2)}`).join(" L") +
+            ` C${-hw},${n + a.w * 0.6} ${-hw * 0.75},${n} 0,${n} Z`;
+    const pod = (x, yA, len, wd) => ` M${(x - wd / 2).toFixed(2)},${yA.toFixed(2)} h${wd} v${len} h${-wd} Z`;
+    for (const ex of a.eng) {
+      const lead = y0 + a.sweep * (ex - hw) / (a.S / 2 - hw); // leading-edge y at that span position
+      for (const sx of [ex, -ex]) {
+        d += pod(sx, lead - 2.6, 3.8, 2.1);
+        if (a.prop) d += pod(sx, lead - 3.2, 0.7, 5.4); // propeller disc seen edge-on
+      }
+    }
+    if (a.rear) for (const sx of [hw + 1.2, -hw - 1.2]) d += pod(sx, tR - 4.6, 4.4, 2.2);
+    return d;
+  }
+  const PLANE_D = Object.fromEntries(Object.entries(AIRFRAMES).map(([k, a]) => [k, airframePath(a)]));
+  const graticule = d3.geoGraticule10();
+  let W = 800, H = 600, proj, path;
+
+  function visible() {
+    let f = S.flights;
+    if (S.year !== "all") f = f.filter(x => x.year === S.year);
+    if (S.play) f = f.slice(0, S.play.i);
+    return f;
+  }
+  function aggregate(f) {
+    const routes = new Map(), aps = new Map();
+    for (const x of f) {
+      const [a, b] = [x.from, x.to].sort((p, q) => p.code.localeCompare(q.code));
+      const key = a.code + "–" + b.code;
+      const r = routes.get(key) || { key, a, b, n: 0, km: x.km, last: x };
+      r.n++; r.last = x; routes.set(key, r);
+      for (const ap of [x.from, x.to]) aps.set(ap.code, { ap, n: (aps.get(ap.code)?.n || 0) + 1 });
+    }
+    return { routes: [...routes.values()], aps: [...aps.values()] };
+  }
+
+  // ---------- projection ----------
+  function setSize() {
+    W = $("chart").clientWidth;
+    H = S.view === "globe" ? Math.min(Math.max(W * 0.78, 340), 680) : Math.max(W * 0.55, 260);
+    svg.attr("viewBox", `0 0 ${W} ${H}`).attr("height", H);
+    makeProj();
+  }
+  function makeProj() {
+    if (S.view === "globe") {
+      proj = d3.geoOrthographic().rotate(S.rotate).translate([W / 2, H / 2]).scale(Math.min(W, H) / 2.15 * S.k).clipAngle(90);
+    } else {
+      proj = d3.geoNaturalEarth1().rotate([S.rotate[0], 0]).fitSize([W, H], { type: "Sphere" });
+      proj.scale(proj.scale() * S.k).translate([W / 2 + S.flatT[0], H / 2 + S.flatT[1]]);
+    }
+    path = d3.geoPath(proj);
+  }
+  function isFront(lon, lat) {
+    if (S.view !== "globe") return true;
+    const r = proj.rotate();
+    return d3.geoDistance([lon, lat], [-r[0], -r[1]]) < Math.PI / 2 - 0.02;
+  }
+  function fit() {
+    const f = S.flights.length ? S.flights : [];
+    S.k = 1; S.flatT = [0, 0];
+    if (f.length) {
+      const pts = f.flatMap(x => [[x.from.lon, x.from.lat], [x.to.lon, x.to.lat]]);
+      const c = d3.geoCentroid({ type: "MultiPoint", coordinates: pts });
+      S.rotate = [-c[0], -Math.max(-60, Math.min(60, c[1]))];
+    }
+  }
+
+  // ---------- route colour: teal (flown once) → magenta (most flown), log scale ----------
+  // The top of the scale is the busiest route in the selected years, fixed before playback starts,
+  // so a route only changes colour when it is flown again, never because another route grew.
+  let routeColor = d3.interpolateHcl("#128a94", "#b0136f");
+  function refreshRouteColors() {
+    const cs = getComputedStyle(document.documentElement);
+    const lo = cs.getPropertyValue("--route-lo").trim(), hi = cs.getPropertyValue("--route").trim();
+    if (lo && hi) routeColor = d3.interpolateHcl(lo, hi);
+  }
+  let cmaxKey = null, cmax = 1;
+  function colorMax() {
+    const key = S.flights.length + "|" + S.year + "|" + (S.flights[0]?.date || "");
+    if (key !== cmaxKey) {
+      const base = S.year === "all" ? S.flights : S.flights.filter(x => x.year === S.year);
+      cmax = d3.max(aggregate(base).routes, r => r.n) || 1; cmaxKey = key;
+    }
+    return cmax;
+  }
+  const routeT = n => { const m = colorMax(); return m > 1 ? Math.log(n) / Math.log(m) : 0; };
+  function legendHTML() {
+    const m = colorMax();
+    const stops = d3.range(0, 1.0001, 0.2).map(u => routeColor(u)).join(", ");
+    return `<span class="legend" aria-label="${t("legend")}">${t("legend")}　1<i style="background:linear-gradient(90deg, ${stops})"></i>${m}${t("legendUnit")}</span>`;
+  }
+  const onTheme = () => { refreshRouteColors(); if (S.flights.length) { renderYears(); renderStats(); draw(); } };
+  try { window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", onTheme); } catch {}
+  new MutationObserver(onTheme).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+
+  // ---------- draw ----------
+  function draw() {
+    const f = visible();
+    const { routes, aps } = aggregate(f);
+    const visitedCC = new Set(aps.map(a => a.ap.cc));
+    const visitedNum = new Set([...visitedCC].map(cc => window.CC_NUM[cc]).filter(Boolean));
+    const newest = S.play && f.length ? f[f.length - 1] : null;
+
+    const space = S.view === "globe";
+    gSpace.attr("display", space ? null : "none");
+    if (space) {
+      const [cx, cy] = proj.translate(), R = proj.scale();
+      spaceSky.attr("width", W).attr("height", H);
+      // parallax: the stars drift a little as the globe rotates
+      spaceStars.attr("width", W).attr("height", H);
+      starPat.attr("patternTransform", `translate(${(-S.rotate[0] * 1.6).toFixed(1)},${(S.rotate[1] * 1.6).toFixed(1)})`);
+      const outer = R * 1.16;
+      glow.attr("cx", cx).attr("cy", cy).attr("r", outer);
+      glow.select(".g0").attr("offset", (R / outer).toFixed(3));
+      glow.select(".g1").attr("offset", ((R * 1.04) / outer).toFixed(3));
+      spaceGlow.attr("cx", cx).attr("cy", cy).attr("r", outer);
+    }
+    gSphere.attr("d", path({ type: "Sphere" }));
+    gGrat.attr("d", path(graticule));
+    const w = S.moving ? WORLD.coarse : WORLD.fine;
+    gLand.selectAll("path").data(w.countries).join("path")
+      .attr("class", d => "land" + (visitedNum.has(d.id) ? " visited" : ""))
+      .attr("d", path);
+    gBorder.attr("d", path(w.borders));
+    gNight.selectAll("path").data(nightShapes()).join("path").attr("class", "night").attr("d", path);
+
+    const sel = S.sel;
+    const isNew = d => newest && d.key.includes(newest.from.code) && d.key.includes(newest.to.code);
+    routes.sort((a, b) => a.n - b.n); // most-flown routes on top
+    gRoutes.selectAll("path").data(routes, d => d.key).join("path").order()
+      .attr("class", d => "route" + (sel && d.a.code !== sel && d.b.code !== sel ? " dim" : ""))
+      .style("stroke", d => routeColor(routeT(d.n)))
+      .attr("stroke-width", d => (1.2 + 2.2 * routeT(d.n) + (isNew(d) ? 1.4 : 0)) * Math.min(1.6, Math.sqrt(S.k)))
+      .attr("stroke-opacity", d => isNew(d) ? 1 : 0.62 + 0.33 * routeT(d.n))
+      .attr("d", d => path({ type: "LineString", coordinates: [[d.a.lon, d.a.lat], [d.b.lon, d.b.lat]] }))
+      .on("mousemove", (e, d) => tip(e, `<b>${d.a.code} – ${d.b.code}</b><br>${t("tipRoute", d.n, fmt(d.km))}`))
+      .on("mouseleave", hideTip);
+
+    const maxA = d3.max(aps, a => a.n) || 1;
+    const shown = aps.filter(a => isFront(a.ap.lon, a.ap.lat)).sort((a, b) => a.n - b.n);
+    gAps.selectAll("circle").data(shown, d => d.ap.code).join("circle")
+      .attr("class", d => "ap" + (d.ap.code === sel ? " sel" : ""))
+      .attr("r", d => 2.6 + 4 * Math.sqrt(d.n / maxA))
+      .attr("cx", d => proj([d.ap.lon, d.ap.lat])[0])
+      .attr("cy", d => proj([d.ap.lon, d.ap.lat])[1])
+      .on("mousemove", (e, d) => tip(e, `<b>${d.ap.code}</b> ${d.ap.city || ""}<br>${d.ap.name}<br>${flagOf(d.ap.cc)} ${regionName(d.ap.cc)} · ${t("moves", d.n)}`))
+      .on("mouseleave", hideTip)
+      .on("click", (e, d) => { e.stopPropagation(); selectAirport(d.ap.code === S.sel ? null : d.ap.code); });
+
+    const labelN = S.k >= 2 ? 40 : 12;
+    const lab = shown.slice().sort((a, b) => b.n - a.n).slice(0, labelN);
+    if (sel && !lab.find(l => l.ap.code === sel)) { const s = shown.find(a => a.ap.code === sel); if (s) lab.push(s); }
+    lab.sort((a, b) => a.n - b.n);
+    gLabels.selectAll("text").data(lab, d => d.ap.code).join("text").order()
+      .attr("class", "aplabel")
+      .attr("x", d => proj([d.ap.lon, d.ap.lat])[0] + 7)
+      .attr("y", d => proj([d.ap.lon, d.ap.lat])[1] - 6)
+      .text(d => d.ap.code);
+
+    const cur = S.play && S.play.cur;
+    const hidePlane = !cur || !isFront(...cur.pos);
+    gPlane.selectAll("path.trail").data(cur ? [cur] : []).join("path").attr("class", "trail")
+      .attr("d", d => path({ type: "LineString", coordinates: [[d.f.from.lon, d.f.from.lat], d.pos] }));
+    const sc = 1.25;
+    gPlane.selectAll("path.plane").data(hidePlane ? [] : [cur]).join("path").attr("class", "plane")
+      .attr("d", d => PLANE_D[d.f.acClass] || PLANE_D.narrow)
+      .attr("transform", d => {
+        const p = proj(d.pos), q = proj(d.ahead);
+        const deg = p && q ? Math.atan2(q[1] - p[1], q[0] - p[0]) * 180 / Math.PI + 90 : 0;
+        return `translate(${p[0]},${p[1]}) rotate(${deg}) scale(${sc})`;
+      });
+    // airline code pill riding above the aircraft (stays upright)
+    const showBadge = !hidePlane && S.showCode && cur.f.alCode;
+    const badge = gPlane.selectAll("g.badge").data(showBadge ? [cur] : []).join(enter => {
+      const g = enter.append("g").attr("class", "badge");
+      g.append("rect").attr("rx", 3); g.append("text").attr("text-anchor", "middle").attr("dy", "0.36em");
+      return g;
+    });
+    badge.attr("transform", d => { const p = proj(d.pos); return `translate(${p[0]},${p[1] - 26})`; });
+    badge.select("text").text(d => d.f.alCode);
+    badge.select("rect").attr("x", -13).attr("y", -8).attr("width", 26).attr("height", 16);
+
+    // arrival: flag of the destination country, shown while the aircraft is on the ground
+    const arr = S.play && S.play.arrived;
+    const showArr = arr && isFront(arr.lon, arr.lat);
+    const ag = gPlane.selectAll("g.arrive").data(showArr ? [arr] : []).join(enter => {
+      const g = enter.append("g").attr("class", "arrive");
+      g.append("text").attr("class", "flag").attr("text-anchor", "middle");
+      g.append("text").attr("class", "city").attr("text-anchor", "middle");
+      return g;
+    });
+    ag.attr("transform", d => { const p = proj([d.lon, d.lat]); return `translate(${p[0]},${p[1]})`; });
+    ag.select(".flag").attr("y", -16).text(d => flagOf(d.cc));
+    ag.select(".city").attr("y", 24).text(d => `${d.city || d.code} · ${regionName(d.cc)}`);
+  }
+
+  // ---------- side panels ----------
+  const fmt = n => Math.round(n).toLocaleString(LANG === "ja" ? "ja-JP" : "en-US");
+  function renderStats() {
+    const f = visible();
+    const { routes, aps } = aggregate(f);
+    const km = d3.sum(f, x => x.km);
+    const hrs = d3.sum(f, x => x.hours || 0);
+    const cc = new Set(aps.map(a => a.ap.cc));
+    $("tallyTitle").textContent = S.year === "all" ? t("tallyAll") : t("tallyYear", S.year === "?" ? t("unknown") : S.year);
+    $("tally").innerHTML = `
+      <div><span class="v">${f.length}<small>${t("uFlights")}</small></span><span class="k">${t("kFlights")}</span></div>
+      <div><span class="v">${fmt(km)}<small>km</small></span><span class="k">${t("kDist")}</span></div>
+      <div><span class="v">${(km / EQUATOR).toFixed(2)}<small>${t("uLaps")}</small></span><span class="k">${t("kLaps")}</span></div>
+      <div><span class="v">${hrs ? Math.round(hrs) : "—"}<small>${hrs ? t("uHours") : ""}</small></span><span class="k">${t("kHours")}</span></div>
+      <div><span class="v">${aps.length}</span><span class="k">${t("kAirports")}</span></div>
+      <div><span class="v">${cc.size}</span><span class="k">${t("kCountries")}</span></div>`;
+    const lg = f.reduce((m, x) => (!m || x.km > m.km ? x : m), null);
+    $("longest").innerHTML = lg
+      ? `${t("longest")}　<span class="code">${lg.from.code} → ${lg.to.code}</span>　<span class="num">${fmt(lg.km)} km</span><br><span style="color:var(--ink-soft);font-size:12px">${lg.date}${lg.no ? " · " + lg.no : ""}${lg.airline ? " · " + lg.airline : ""}</span>`
+      : `<span class="empty">${t("noFlights")}</span>`;
+    renderRank(f, routes, aps);
+    renderSel(f);
+  }
+  function countBy(arr, key) {
+    const m = new Map();
+    for (const x of arr) { const k = key(x); if (k) m.set(k, (m.get(k) || 0) + 1); }
+    return [...m.entries()].sort((a, b) => b[1] - a[1]);
+  }
+  function renderRank(f, routes, aps) {
+    let items = [];
+    if (S.rank === "routes") items = routes.slice().sort((a, b) => b.n - a.n).map(r => ({ label: `<span class="code">${r.a.code} – ${r.b.code}</span>　<span style="color:var(--ink-soft)">${fmt(r.km)} km</span>`, n: r.n }));
+    if (S.rank === "airports") items = aps.sort((a, b) => b.n - a.n).map(a => ({ label: `<span class="code">${a.ap.code}</span>　${a.ap.city || a.ap.name}`, n: a.n, code: a.ap.code }));
+    if (S.rank === "airlines") items = countBy(f, x => x.airline).map(([k, n]) => ({ label: esc(k), n }));
+    if (S.rank === "aircraft") items = countBy(f, x => x.aircraft).map(([k, n]) => ({ label: esc(k), n }));
+    if (S.rank === "countries") items = countBy(aps, a => a.ap.cc).map(([k]) => ({ label: `${flagOf(k)} ${esc(regionName(k))}`, n: aps.filter(a => a.ap.cc === k).reduce((s, a) => s + a.n, 0) })).sort((a, b) => b.n - a.n);
+    const max = items[0]?.n || 1;
+    const unit = S.rank === "airports" || S.rank === "countries" ? t("uTimes") : t("uRank");
+    $("rank").innerHTML = items.length ? items.slice(0, 10).map(it =>
+      `<li class="${it.code ? "click" : ""}" ${it.code ? `data-code="${it.code}"` : ""}><span>${it.label}</span><span class="num">${it.n}${unit}</span><span class="bar"><i style="width:${(it.n / max * 100).toFixed(1)}%${S.rank === "routes" ? ";background:" + routeColor(routeT(it.n)) : ""}"></i></span></li>`).join("")
+      : `<li class="empty">${t("noData")}</li>`;
+  }
+  function renderSel(f) {
+    const box = $("selbox");
+    if (!S.sel) { box.hidden = true; return; }
+    const ap = byIata.get(S.sel) || byIcao.get(S.sel);
+    const fl = f.filter(x => x.from.code === S.sel || x.to.code === S.sel);
+    const dest = countBy(fl, x => (x.from.code === S.sel ? x.to : x.from).code);
+    box.hidden = false;
+    box.innerHTML = `<h2>${t("selTitle")}</h2><h3><span class="code">${ap.code}</span>　${esc(ap.city || "")}</h3>
+      <p>${esc(ap.name)} · ${flagOf(ap.cc)} ${esc(regionName(ap.cc))} · ${t("moves", fl.length)}</p>
+      <ol class="rank">${dest.slice(0, 8).map(([c, n]) => `<li class="click" data-code="${c}"><span class="code">${S.sel} – ${c}</span><span class="num">${n}${t("uRank")}</span></li>`).join("")}</ol>
+      <div style="margin-top:10px"><button type="button" id="clearSel">${t("clearSel")}</button></div>`;
+    $("clearSel").onclick = () => selectAirport(null);
+  }
+  const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  function renderYears() {
+    const ys = [...new Set(S.flights.map(x => x.year))].sort();
+    const counts = countBy(S.flights, x => x.year);
+    const cm = new Map(counts);
+    $("years").innerHTML = `<span class="lbl">${t("year")}</span>` + ["all", ...ys].map(y =>
+      `<button type="button" class="chip" data-year="${y}" aria-pressed="${S.year === y}">${y === "all" ? t("all") : y === "?" ? t("unknown") : y} <span style="opacity:.7">${y === "all" ? S.flights.length : cm.get(y)}</span></button>`).join("") + legendHTML();
+  }
+  function renderWarn() {
+    const w = $("warn");
+    if (!S.missing.size) { w.hidden = true; return; }
+    const list = [...S.missing.entries()].slice(0, 8).map(([k, n]) => `<span class="code">${esc(k)}</span> (${n})`).join(t("listSep"));
+    w.hidden = false;
+    w.innerHTML = t("warnMissing", list, S.missing.size > 8);
+  }
+  function renderAll() { renderYears(); renderStats(); draw(); renderWarn(); }
+
+  // ---------- interactions ----------
+  function selectAirport(code) {
+    S.sel = code;
+    if (code && S.view === "globe") {
+      const ap = byIata.get(code) || byIcao.get(code);
+      if (ap && !isFront(ap.lon, ap.lat)) spinTo([-ap.lon, -ap.lat]);
+    }
+    renderStats(); draw();
+  }
+  function spinTo(target) {
+    const from = S.rotate.slice();
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (reduce) { S.rotate = target; makeProj(); draw(); return; }
+    const it = d3.interpolate(from, target);
+    S.moving = true;
+    d3.transition().duration(700).tween("spin", () => t => { S.rotate = it(t); makeProj(); draw(); })
+      .on("end interrupt", () => { S.moving = false; draw(); });
+  }
+  const tipEl = $("tip");
+  function tip(e, html) {
+    const r = $("chart").getBoundingClientRect();
+    tipEl.innerHTML = html; tipEl.hidden = false;
+    const x = Math.max(110, Math.min(r.width - 110, e.clientX - r.left));
+    tipEl.style.left = x + "px"; tipEl.style.top = (e.clientY - r.top) + "px";
+  }
+  function hideTip() { tipEl.hidden = true; }
+
+  svg.call(d3.drag()
+    .on("start", () => { hideTip(); S.moving = true; S.dragging = true; })
+    .on("end", () => { S.moving = !!S.play; S.dragging = false; draw(); })
+    .on("drag", e => {
+      if (S.view === "globe") {
+        const s = 75 / (proj.scale());
+        S.rotate = [S.rotate[0] + e.dx * s * 1.6, Math.max(-90, Math.min(90, S.rotate[1] - e.dy * s * 1.6))];
+      } else {
+        S.flatT = [S.flatT[0] + e.dx, S.flatT[1] + e.dy];
+      }
+      makeProj(); draw();
+    }));
+  svg.on("wheel", e => { e.preventDefault(); zoomBy(e.deltaY < 0 ? 1.15 : 1 / 1.15); }, { passive: false });
+  svg.on("click", () => { if (S.sel) selectAirport(null); });
+  function zoomBy(f) { S.k = Math.max(0.8, Math.min(12, S.k * f)); makeProj(); draw(); }
+  $("zin").onclick = () => zoomBy(1.4);
+  $("zout").onclick = () => zoomBy(1 / 1.4);
+  $("zfit").onclick = () => { fit(); makeProj(); draw(); };
+
+  function setView(v) {
+    S.view = v; S.k = 1; S.flatT = [0, 0];
+    $("vGlobe").setAttribute("aria-pressed", v === "globe");
+    $("vFlat").setAttribute("aria-pressed", v === "flat");
+    setSize(); draw();
+  }
+  $("vGlobe").onclick = () => setView("globe");
+  $("vFlat").onclick = () => setView("flat");
+
+  $("years").addEventListener("click", e => {
+    const b = e.target.closest("[data-year]"); if (!b) return;
+    S.year = b.dataset.year; stopPlay(false); renderYears(); renderStats(); draw();
+  });
+  document.querySelector(".tabs").addEventListener("click", e => {
+    const b = e.target.closest("[data-rank]"); if (!b) return;
+    S.rank = b.dataset.rank;
+    document.querySelectorAll(".tabs button").forEach(x => x.setAttribute("aria-pressed", x === b));
+    renderStats();
+  });
+  document.querySelector("aside.log").addEventListener("click", e => {
+    const li = e.target.closest("li[data-code]"); if (!li) return;
+    selectAirport(li.dataset.code);
+  });
+
+  // playback: the plane flies each leg in date order while the camera follows and zooms to the leg
+  const wrap180 = x => ((x + 540) % 360) - 180;
+  const reduceMotion = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  function legMs(km) { return Math.max(1000, Math.min(3400, 800 + km * 0.26)); } // short hops ~1s, long-haul ~3.4s
+  const GROUND_MS = 900; // time on the ground, long enough to read the arrival flag
+  // zoom that makes the leg take roughly a third of the map, so HND–ITM is as legible as HND–LHR
+  function legZoom(km) {
+    const d = Math.max(km / R_EARTH, 1e-3);
+    return S.view === "globe" ? Math.max(1, Math.min(9, 0.71 / d))
+                              : Math.max(1, Math.min(12, 0.33 * Math.min(W, H) * 5.47 / (W * d)));
+  }
+  // move the camera a fraction of the way toward a point and zoom level (called every frame)
+  function follow(pos, kT, ease) {
+    S.k *= Math.pow(kT / S.k, ease);
+    if (S.view === "globe") {
+      const target = [-pos[0], -Math.max(-60, Math.min(60, pos[1]))];
+      S.rotate = [S.rotate[0] + wrap180(target[0] - S.rotate[0]) * ease, S.rotate[1] + (target[1] - S.rotate[1]) * ease];
+      makeProj();
+    } else {
+      makeProj();
+      const p = proj(pos);
+      if (p) { S.flatT = [S.flatT[0] + (W / 2 - p[0]) * ease, S.flatT[1] + (H / 2 - p[1]) * ease]; clampFlat(); makeProj(); }
+    }
+  }
+  // flat map: never pan so far that an edge of the map comes inside the frame
+  function clampFlat() {
+    const base = d3.geoNaturalEarth1().rotate([S.rotate[0], 0]).fitSize([W, H], { type: "Sphere" });
+    const [[x0, y0], [x1, y1]] = d3.geoPath(base).bounds({ type: "Sphere" });
+    const mx = Math.max(0, ((x1 - x0) * S.k - W) / 2), my = Math.max(0, ((y1 - y0) * S.k - H) / 2);
+    S.flatT = [Math.max(-mx, Math.min(mx, S.flatT[0])), Math.max(-my, Math.min(my, S.flatT[1]))];
+  }
+  // smooth return to the whole-map view after playback
+  function cameraHome() {
+    const from = { r: S.rotate.slice(), k: S.k, t: S.flatT.slice() };
+    fit();
+    const to = { r: S.rotate.slice(), k: S.k, t: S.flatT.slice() };
+    if (reduceMotion()) { makeProj(); draw(); return; }
+    to.r[0] = from.r[0] + wrap180(to.r[0] - from.r[0]);
+    S.moving = true;
+    d3.transition().duration(1100).ease(d3.easeCubicInOut).tween("home", () => u => {
+      S.rotate = [from.r[0] + (to.r[0] - from.r[0]) * u, from.r[1] + (to.r[1] - from.r[1]) * u];
+      S.k = from.k * Math.pow(to.k / from.k, u);
+      S.flatT = [from.t[0] + (to.t[0] - from.t[0]) * u, from.t[1] + (to.t[1] - from.t[1]) * u];
+      makeProj(); draw();
+    }).on("end interrupt", () => { S.moving = false; draw(); });
+  }
+  function setPlayLabel() { $("play").textContent = S.play ? t("stop") : t("play"); }
+  function hud(f, landed) {
+    const dest = `${f.to.code} ${flagOf(f.to.cc)}`;
+    $("playstate").textContent = `${f.date}　${f.no ? f.no + "　" : ""}${f.from.code} → ${dest}${landed ? "　" + (f.to.city || "") : ""}　${S.play.i + (landed ? 0 : 1)}/${S.play.list.length}`;
+  }
+  function stopPlay(home) {
+    const was = !!S.play;
+    if (S.play) { S.play.timer.stop(); S.play = null; }
+    S.moving = false;
+    setPlayLabel(); $("playstate").hidden = true;
+    if (was && home) cameraHome();
+  }
+  $("play").onclick = () => {
+    if (S.play) { stopPlay(true); renderStats(); draw(); return; }
+    const list = S.year === "all" ? S.flights : S.flights.filter(x => x.year === S.year);
+    if (!list.length) return;
+    const reduce = reduceMotion();
+    S.sel = null;
+    S.play = { i: 0, cur: null, arrived: null, list, prog: 0, last: null, phase: "fly" };
+    S.moving = true;
+    setPlayLabel(); $("playstate").hidden = false;
+    renderStats();
+
+    const startLeg = now => {
+      const f = list[S.play.i];
+      const a = [f.from.lon, f.from.lat], b = [f.to.lon, f.to.lat];
+      S.play.leg = { f, interp: d3.geoInterpolate(a, b), ms: reduce ? 1 : legMs(f.km), kT: legZoom(f.km) };
+      S.play.prog = 0; S.play.phase = "fly"; S.play.arrived = null;
+      hud(f, false);
+    };
+    startLeg(0);
+
+    S.play.timer = d3.timer(now => {
+      const P = S.play; if (!P) return;
+      const L = P.leg;
+      // elapsed time scaled by the chosen speed; the camera eases faster too so it keeps up
+      const dt = Math.min(100, now - (P.last ?? now)) * S.speed; P.last = now;
+      P.prog += dt;
+      const ease = reduce ? 1 : Math.min(1, 0.1 * S.speed);
+      if (P.phase === "fly") {
+        const raw = Math.min(1, P.prog / L.ms);
+        const u = d3.easeCubicInOut(raw); // slow at take-off and landing
+        const pos = L.interp(u), ahead = L.interp(Math.min(1, u + 0.004)), behind = L.interp(Math.max(0, u - 0.004));
+        P.cur = { f: L.f, pos, ahead: u >= 0.996 ? [2 * pos[0] - behind[0], 2 * pos[1] - behind[1]] : ahead };
+        if (!S.dragging) follow(pos, L.kT, ease); else makeProj();
+        draw();
+        if (raw >= 1) {
+          P.i++; P.cur = null; P.phase = "ground"; P.prog = 0; P.arrived = L.f.to;
+          hud(L.f, true); renderStats(); draw();
+        }
+      } else {
+        // on the ground: keep easing the camera onto the airport, and toward the next leg's zoom
+        const next = list[P.i];
+        if (!S.dragging) { follow([P.arrived.lon, P.arrived.lat], next ? legZoom(next.km) : L.kT, ease * 0.5); draw(); }
+        if (P.prog >= GROUND_MS) {
+          if (P.i >= list.length) {
+            P.timer.stop(); S.play = null; S.moving = false;
+            setPlayLabel();
+            setTimeout(() => { if (!S.play) $("playstate").hidden = true; }, 1500);
+            renderStats(); cameraHome();
+          } else startLeg(now);
+        }
+      }
+    });
+  };
+
+  // playback speed 1× / 2× / 3× (remembered; can be changed while playing)
+  S.speed = 1;
+  try { const v = +localStorage.getItem("flightatlas.speed"); if ([1, 2, 3].includes(v)) S.speed = v; } catch {}
+  function setSpeed(v) {
+    S.speed = v;
+    document.querySelectorAll("#speed button").forEach(b => b.setAttribute("aria-pressed", +b.dataset.speed === v));
+    try { localStorage.setItem("flightatlas.speed", String(v)); } catch {}
+  }
+  setSpeed(S.speed);
+  $("speed").addEventListener("click", e => { const b = e.target.closest("[data-speed]"); if (b) setSpeed(+b.dataset.speed); });
+
+  // airline-code badge on/off
+  S.showCode = true;
+  try { if (localStorage.getItem("flightatlas.code") === "0") S.showCode = false; } catch {}
+  $("codeToggle").checked = S.showCode;
+  $("codeToggle").addEventListener("change", e => {
+    S.showCode = e.target.checked;
+    try { localStorage.setItem("flightatlas.code", S.showCode ? "1" : "0"); } catch {}
+    draw();
+  });
+
+  // theme switch: auto follows the system (or the viewer's own setting); light/dark pin it
+  const hostTheme = document.documentElement.getAttribute("data-theme");
+  const THEME_KEY = "flightatlas.theme";
+  function setTheme(mode, save) {
+    const root = document.documentElement;
+    if (mode === "auto") { if (hostTheme) root.setAttribute("data-theme", hostTheme); else root.removeAttribute("data-theme"); }
+    else root.setAttribute("data-theme", mode);
+    [["tAuto", "auto"], ["tLight", "light"], ["tDark", "dark"]].forEach(([id, m]) => $(id).setAttribute("aria-pressed", m === mode));
+    if (save) try { localStorage.setItem(THEME_KEY, mode); } catch {}
+  }
+  $("tAuto").onclick = () => setTheme("auto", true);
+  $("tLight").onclick = () => setTheme("light", true);
+  $("tDark").onclick = () => setTheme("dark", true);
+  {
+    let m = "auto";
+    try { const v = localStorage.getItem(THEME_KEY); if (v === "light" || v === "dark") m = v; } catch {}
+    setTheme(m, false);
+  }
+
+  // language switch
+  function applyLang() {
+    document.documentElement.lang = LANG;
+    document.title = t("title");
+    document.querySelectorAll("[data-i18n]").forEach(el => { el.textContent = t(el.dataset.i18n); });
+    document.querySelectorAll("[data-i18n-html]").forEach(el => { el.innerHTML = t(el.dataset.i18nHtml); });
+    document.querySelectorAll("[data-i18n-aria]").forEach(el => { el.setAttribute("aria-label", t(el.dataset.i18nAria)); });
+    $("zfit").title = t("zfit");
+    const lb = $("lang");
+    lb.textContent = t("langBtn"); lb.setAttribute("aria-label", t("langAria")); lb.lang = LANG === "ja" ? "en" : "ja";
+    setPlayLabel();
+    setRegionNames();
+    $("sourceText").textContent = S.mine ? t("mine", S.flights.length) : t("sample");
+  }
+  $("lang").onclick = () => {
+    LANG = LANG === "ja" ? "en" : "ja";
+    try { localStorage.setItem(LANG_KEY, LANG); } catch {}
+    applyLang();
+    if (S.flights.length) renderAll();
+  };
+
+  // loading
+  function load(text, mine) {
+    const { flights, missing } = toFlights(text);
+    if (!flights.length) throw new Error(t("errNone"));
+    stopPlay(false);
+    Object.assign(S, { flights, missing, mine, year: "all", sel: null });
+    $("source").classList.toggle("mine", mine);
+    $("sourceText").textContent = mine ? t("mine", flights.length) : t("sample");
+    $("reset").hidden = !mine;
+    fit(); setSize(); renderAll();
+  }
+  function readFile(file) {
+    if (!file) return;
+    const r = new FileReader();
+    r.onload = () => {
+      try {
+        load(r.result, true);
+        try { localStorage.setItem(STORE_KEY, r.result); } catch {}
+      } catch (err) { showError(err.message); }
+    };
+    r.readAsText(file);
+  }
+  function showError(msg) { const w = $("warn"); w.hidden = false; w.textContent = msg; }
+  $("file").addEventListener("change", e => { readFile(e.target.files[0]); e.target.value = ""; });
+  const chart = $("chart");
+  chart.addEventListener("dragover", e => { e.preventDefault(); chart.classList.add("drop"); });
+  chart.addEventListener("dragleave", () => chart.classList.remove("drop"));
+  chart.addEventListener("drop", e => { e.preventDefault(); chart.classList.remove("drop"); readFile(e.dataTransfer.files[0]); });
+  $("reset").onclick = () => { try { localStorage.removeItem(STORE_KEY); } catch {} load(SAMPLE, false); };
+
+  new ResizeObserver(() => { const w = chart.clientWidth; if (Math.abs(w - W) > 2) { setSize(); draw(); } }).observe(chart);
+
+  d3.interval(() => { if (!S.moving) draw(); }, 60000); // keep the night shadow current
+
+  applyLang();
+  refreshRouteColors();
+  let saved = null;
+  try { saved = localStorage.getItem(STORE_KEY); } catch {}
+  try { load(saved || SAMPLE, !!saved); } catch { load(SAMPLE, false); }
+})();
+</script>
