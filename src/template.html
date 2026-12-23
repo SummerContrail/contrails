@@ -2,7 +2,7 @@
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=B612+Mono:wght@400;700&family=BIZ+UDPGothic:wght@400;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=B612+Mono:wght@400;700&family=BIZ+UDPGothic:wght@400;700&family=Fraunces:opsz,wght@9..144,700&display=swap">
 <style>
 /* Layout: aeronautical-chart sheet — map is the hero, a logbook column of tallies beside it, magenta routes as on real charts */
 :root {
@@ -23,20 +23,20 @@
   --warn: #9a5b00;
   --font-body: "BIZ UDPGothic", "Hiragino Sans", "Noto Sans JP", system-ui, sans-serif;
   --font-data: "B612 Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
-  --night: rgba(18, 34, 56, .017);
+  --night: rgba(18, 34, 56, .03);
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
     --paper: #0d161c; --sheet: #121e25; --ink: #e3e9e4; --ink-soft: #94a3a6; --rule: #24343d;
     --water: #13293a; --land: #223a46; --land-visited: #2f5b47; --border-line: #34505c;
-    --route: #ff5cb1; --route-lo: #45cdd6; --route-soft: rgba(255, 92, 177, .25); --airport: #e3e9e4; --hl: #5cc8e6; --warn: #e2a64a; --night: rgba(0, 4, 10, .04);
+    --route: #ff5cb1; --route-lo: #45cdd6; --route-soft: rgba(255, 92, 177, .25); --airport: #e3e9e4; --hl: #5cc8e6; --warn: #e2a64a; --night: rgba(0, 4, 10, .065);
     color-scheme: dark;
   }
 }
 :root[data-theme="dark"] {
   --paper: #0d161c; --sheet: #121e25; --ink: #e3e9e4; --ink-soft: #94a3a6; --rule: #24343d;
   --water: #13293a; --land: #223a46; --land-visited: #2f5b47; --border-line: #34505c;
-  --route: #ff5cb1; --route-lo: #45cdd6; --route-soft: rgba(255, 92, 177, .25); --airport: #e3e9e4; --hl: #5cc8e6; --warn: #e2a64a; --night: rgba(0, 4, 10, .04);
+  --route: #ff5cb1; --route-lo: #45cdd6; --route-soft: rgba(255, 92, 177, .25); --airport: #e3e9e4; --hl: #5cc8e6; --warn: #e2a64a; --night: rgba(0, 4, 10, .065);
   color-scheme: dark;
 }
 * { box-sizing: border-box; }
@@ -52,11 +52,369 @@ body {
 .code, .num { font-family: var(--font-data); font-variant-numeric: tabular-nums; }
 
 header.top { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 12px 20px; }
-.brand h1 { margin: 0; font-size: clamp(22px, 3.2vw, 30px); font-weight: 700; letter-spacing: .02em; text-wrap: balance; }
+/* a little airliner shuttling between two gates in the header: passengers get off and on, it taxis out,
+   takes off, flies an arc nose-along-the-path, lands, taxis in, turns round, and does it all back */
+.skyway { --tilt: 12deg; position: relative; flex: 1 1 240px; align-self: center; height: 50px; margin-inline: 8px; min-width: 240px; }
+.skyway .track { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.skyway .track path { fill: none; stroke: var(--ink-soft); stroke-opacity: .45; stroke-width: 1.2; stroke-dasharray: 1 5; stroke-linecap: round; vector-effect: non-scaling-stroke; }
+.skyway .flyer { position: absolute; top: 17px; width: 238px; height: 34px; margin-left: -119px; animation: sky-x 26s linear infinite; z-index: 1; }
+.skyway .bob { animation: sky-y 26s linear infinite; }
+.skyway .jet { display: block; width: 238px; height: 34px; overflow: visible; animation: sky-turn 26s infinite; }
+.skyway .jet .body { fill: var(--ink); }
+.skyway .trail-c { stop-color: var(--hl); }
+.skyway .trail { animation: sky-trail 26s linear infinite; }
+.skyway .pax { position: absolute; top: 34px; width: 8px; height: 12px; margin-left: -4px; opacity: 0; z-index: 2; }
+.skyway .pax i { display: block; animation: pax-step .32s ease-in-out infinite alternate; }
+.skyway .pax svg { display: block; width: 8px; height: 12px; fill: var(--ink-soft); }
+.skyway .pax.at-a { left: 6%; } .skyway .pax.at-b { left: 94%; }
+.skyway .pax.off.at-a { animation: pax-a-off 26s linear infinite; } .skyway .pax.on.at-a { animation: pax-a-on 26s linear infinite; }
+.skyway .pax.off.at-b { animation: pax-b-off 26s linear infinite; } .skyway .pax.on.at-b { animation: pax-b-on 26s linear infinite; }
+.skyway .pax.p2 { animation-delay: .45s; } .skyway .pax.p3 { animation-delay: .9s; }
+@keyframes pax-step { from { transform: translateY(0); } to { transform: translateY(-1px); } }
+@keyframes pax-a-off {
+  0% { opacity: 0; transform: translateX(-14px); }
+  1.15% { opacity: 0; transform: translateX(-14px); }
+  1.92% { opacity: 1; transform: translateX(-16px); }
+  6.54% { opacity: 1; transform: translateX(-44px); }
+  7.31% { opacity: 0; transform: translateX(-46px); }
+  7.32%, 100% { opacity: 0; transform: translateX(-46px); }
+}
+@keyframes pax-a-on {
+  0% { opacity: 0; transform: translateX(-46px); }
+  11.35% { opacity: 0; transform: translateX(-46px); }
+  11.92% { opacity: 1; transform: translateX(-44px); }
+  15.58% { opacity: 1; transform: translateX(-16px); }
+  16.35% { opacity: 0; transform: translateX(-14px); }
+  16.36%, 100% { opacity: 0; transform: translateX(-14px); }
+}
+@keyframes pax-b-off {
+  0% { opacity: 0; transform: translateX(14px); }
+  51.15% { opacity: 0; transform: translateX(14px); }
+  51.92% { opacity: 1; transform: translateX(16px); }
+  56.54% { opacity: 1; transform: translateX(44px); }
+  57.31% { opacity: 0; transform: translateX(46px); }
+  57.32%, 100% { opacity: 0; transform: translateX(46px); }
+}
+@keyframes pax-b-on {
+  0% { opacity: 0; transform: translateX(46px); }
+  61.35% { opacity: 0; transform: translateX(46px); }
+  61.92% { opacity: 1; transform: translateX(44px); }
+  65.58% { opacity: 1; transform: translateX(16px); }
+  66.35% { opacity: 0; transform: translateX(14px); }
+  66.36%, 100% { opacity: 0; transform: translateX(14px); }
+}
+@keyframes sky-x {
+  0%, 20% { left: 6%; }
+  20.62% { left: 6.11%; }
+  21.25% { left: 6.45%; }
+  21.88% { left: 6.99%; }
+  22.50% { left: 7.73%; }
+  23.12% { left: 8.67%; }
+  23.75% { left: 9.78%; }
+  24.38% { left: 11.07%; }
+  25.00% { left: 12.52%; }
+  25.62% { left: 14.12%; }
+  26.25% { left: 15.87%; }
+  26.88% { left: 17.75%; }
+  27.50% { left: 19.75%; }
+  28.12% { left: 21.87%; }
+  28.75% { left: 24.09%; }
+  29.38% { left: 26.41%; }
+  30.00% { left: 28.81%; }
+  30.62% { left: 31.30%; }
+  31.25% { left: 33.84%; }
+  31.88% { left: 36.45%; }
+  32.50% { left: 39.10%; }
+  33.12% { left: 41.79%; }
+  33.75% { left: 44.51%; }
+  34.38% { left: 47.25%; }
+  35.00% { left: 50.00%; }
+  35.62% { left: 52.75%; }
+  36.25% { left: 55.49%; }
+  36.88% { left: 58.21%; }
+  37.50% { left: 60.90%; }
+  38.12% { left: 63.55%; }
+  38.75% { left: 66.16%; }
+  39.38% { left: 68.70%; }
+  40.00% { left: 71.19%; }
+  40.62% { left: 73.59%; }
+  41.25% { left: 75.91%; }
+  41.88% { left: 78.13%; }
+  42.50% { left: 80.25%; }
+  43.12% { left: 82.25%; }
+  43.75% { left: 84.13%; }
+  44.38% { left: 85.88%; }
+  45.00% { left: 87.48%; }
+  45.62% { left: 88.93%; }
+  46.25% { left: 90.22%; }
+  46.88% { left: 91.33%; }
+  47.50% { left: 92.27%; }
+  48.12% { left: 93.01%; }
+  48.75% { left: 93.55%; }
+  49.38% { left: 93.89%; }
+  50.00% { left: 94.00%; }
+  70% { left: 94%; }
+  70.62% { left: 93.89%; }
+  71.25% { left: 93.55%; }
+  71.88% { left: 93.01%; }
+  72.50% { left: 92.27%; }
+  73.12% { left: 91.33%; }
+  73.75% { left: 90.22%; }
+  74.38% { left: 88.93%; }
+  75.00% { left: 87.48%; }
+  75.62% { left: 85.88%; }
+  76.25% { left: 84.13%; }
+  76.88% { left: 82.25%; }
+  77.50% { left: 80.25%; }
+  78.12% { left: 78.13%; }
+  78.75% { left: 75.91%; }
+  79.38% { left: 73.59%; }
+  80.00% { left: 71.19%; }
+  80.62% { left: 68.70%; }
+  81.25% { left: 66.16%; }
+  81.88% { left: 63.55%; }
+  82.50% { left: 60.90%; }
+  83.12% { left: 58.21%; }
+  83.75% { left: 55.49%; }
+  84.38% { left: 52.75%; }
+  85.00% { left: 50.00%; }
+  85.62% { left: 47.25%; }
+  86.25% { left: 44.51%; }
+  86.88% { left: 41.79%; }
+  87.50% { left: 39.10%; }
+  88.12% { left: 36.45%; }
+  88.75% { left: 33.84%; }
+  89.38% { left: 31.30%; }
+  90.00% { left: 28.81%; }
+  90.62% { left: 26.41%; }
+  91.25% { left: 24.09%; }
+  91.88% { left: 21.87%; }
+  92.50% { left: 19.75%; }
+  93.12% { left: 17.75%; }
+  93.75% { left: 15.87%; }
+  94.38% { left: 14.12%; }
+  95.00% { left: 12.52%; }
+  95.62% { left: 11.07%; }
+  96.25% { left: 9.78%; }
+  96.88% { left: 8.67%; }
+  97.50% { left: 7.73%; }
+  98.12% { left: 6.99%; }
+  98.75% { left: 6.45%; }
+  99.38% { left: 6.11%; }
+  100.00% { left: 6.00%; }
+}
+@keyframes sky-y {
+  0%, 20% { transform: translateY(0) rotate(0deg); }
+  20.62% { transform: translateY(0.00px) rotate(calc(var(--tilt) * 0.000)); }
+  21.25% { transform: translateY(0.00px) rotate(calc(var(--tilt) * 0.000)); }
+  21.88% { transform: translateY(0.00px) rotate(calc(var(--tilt) * 0.000)); }
+  22.50% { transform: translateY(0.00px) rotate(calc(var(--tilt) * 0.000)); }
+  23.12% { transform: translateY(0.00px) rotate(calc(var(--tilt) * 0.000)); }
+  23.75% { transform: translateY(0.00px) rotate(calc(var(--tilt) * 0.000)); }
+  24.38% { transform: translateY(0.00px) rotate(calc(var(--tilt) * 0.000)); }
+  25.00% { transform: translateY(0.00px) rotate(calc(var(--tilt) * 0.000)); }
+  25.62% { transform: translateY(0.00px) rotate(calc(var(--tilt) * 0.000)); }
+  26.25% { transform: translateY(0.00px) rotate(calc(var(--tilt) * 0.000)); }
+  26.88% { transform: translateY(0.00px) rotate(calc(var(--tilt) * 0.000)); }
+  27.50% { transform: translateY(0.00px) rotate(calc(var(--tilt) * 0.000)); }
+  28.12% { transform: translateY(-0.13px) rotate(calc(var(--tilt) * -0.194)); }
+  28.75% { transform: translateY(-0.63px) rotate(calc(var(--tilt) * -0.415)); }
+  29.38% { transform: translateY(-1.52px) rotate(calc(var(--tilt) * -0.622)); }
+  30.00% { transform: translateY(-2.78px) rotate(calc(var(--tilt) * -0.797)); }
+  30.62% { transform: translateY(-4.35px) rotate(calc(var(--tilt) * -0.926)); }
+  31.25% { transform: translateY(-6.15px) rotate(calc(var(--tilt) * -0.993)); }
+  31.88% { transform: translateY(-8.06px) rotate(calc(var(--tilt) * -0.989)); }
+  32.50% { transform: translateY(-9.92px) rotate(calc(var(--tilt) * -0.909)); }
+  33.12% { transform: translateY(-11.57px) rotate(calc(var(--tilt) * -0.757)); }
+  33.75% { transform: translateY(-12.88px) rotate(calc(var(--tilt) * -0.544)); }
+  34.38% { transform: translateY(-13.71px) rotate(calc(var(--tilt) * -0.284)); }
+  35.00% { transform: translateY(-14.00px) rotate(calc(var(--tilt) * -0.000)); }
+  35.62% { transform: translateY(-13.71px) rotate(calc(var(--tilt) * 0.284)); }
+  36.25% { transform: translateY(-12.88px) rotate(calc(var(--tilt) * 0.544)); }
+  36.88% { transform: translateY(-11.57px) rotate(calc(var(--tilt) * 0.757)); }
+  37.50% { transform: translateY(-9.92px) rotate(calc(var(--tilt) * 0.909)); }
+  38.12% { transform: translateY(-8.06px) rotate(calc(var(--tilt) * 0.989)); }
+  38.75% { transform: translateY(-6.15px) rotate(calc(var(--tilt) * 0.993)); }
+  39.38% { transform: translateY(-4.35px) rotate(calc(var(--tilt) * 0.926)); }
+  40.00% { transform: translateY(-2.78px) rotate(calc(var(--tilt) * 0.797)); }
+  40.62% { transform: translateY(-1.52px) rotate(calc(var(--tilt) * 0.622)); }
+  41.25% { transform: translateY(-0.63px) rotate(calc(var(--tilt) * 0.415)); }
+  41.88% { transform: translateY(-0.13px) rotate(calc(var(--tilt) * 0.194)); }
+  42.50% { transform: translateY(0.00px) rotate(calc(var(--tilt) * 0.000)); }
+  43.12% { transform: translateY(0.00px) rotate(calc(var(--tilt) * 0.000)); }
+  43.75% { transform: translateY(0.00px) rotate(calc(var(--tilt) * 0.000)); }
+  44.38% { transform: translateY(0.00px) rotate(calc(var(--tilt) * 0.000)); }
+  45.00% { transform: translateY(0.00px) rotate(calc(var(--tilt) * 0.000)); }
+  45.62% { transform: translateY(0.00px) rotate(calc(var(--tilt) * 0.000)); }
+  46.25% { transform: translateY(0.00px) rotate(calc(var(--tilt) * 0.000)); }
+  46.88% { transform: translateY(0.00px) rotate(calc(var(--tilt) * 0.000)); }
+  47.50% { transform: translateY(0.00px) rotate(calc(var(--tilt) * 0.000)); }
+  48.12% { transform: translateY(0.00px) rotate(calc(var(--tilt) * 0.000)); }
+  48.75% { transform: translateY(0.00px) rotate(calc(var(--tilt) * 0.000)); }
+  49.38% { transform: translateY(0.00px) rotate(calc(var(--tilt) * 0.000)); }
+  50.00% { transform: translateY(0.00px) rotate(calc(var(--tilt) * 0.000)); }
+  70% { transform: translateY(0) rotate(0deg); }
+  70.62% { transform: translateY(0.00px) rotate(calc(var(--tilt) * 0.000)); }
+  71.25% { transform: translateY(0.00px) rotate(calc(var(--tilt) * 0.000)); }
+  71.88% { transform: translateY(0.00px) rotate(calc(var(--tilt) * 0.000)); }
+  72.50% { transform: translateY(0.00px) rotate(calc(var(--tilt) * 0.000)); }
+  73.12% { transform: translateY(0.00px) rotate(calc(var(--tilt) * 0.000)); }
+  73.75% { transform: translateY(0.00px) rotate(calc(var(--tilt) * 0.000)); }
+  74.38% { transform: translateY(0.00px) rotate(calc(var(--tilt) * 0.000)); }
+  75.00% { transform: translateY(0.00px) rotate(calc(var(--tilt) * 0.000)); }
+  75.62% { transform: translateY(0.00px) rotate(calc(var(--tilt) * 0.000)); }
+  76.25% { transform: translateY(0.00px) rotate(calc(var(--tilt) * 0.000)); }
+  76.88% { transform: translateY(0.00px) rotate(calc(var(--tilt) * 0.000)); }
+  77.50% { transform: translateY(0.00px) rotate(calc(var(--tilt) * 0.000)); }
+  78.12% { transform: translateY(-0.13px) rotate(calc(var(--tilt) * 0.194)); }
+  78.75% { transform: translateY(-0.63px) rotate(calc(var(--tilt) * 0.415)); }
+  79.38% { transform: translateY(-1.52px) rotate(calc(var(--tilt) * 0.622)); }
+  80.00% { transform: translateY(-2.78px) rotate(calc(var(--tilt) * 0.797)); }
+  80.62% { transform: translateY(-4.35px) rotate(calc(var(--tilt) * 0.926)); }
+  81.25% { transform: translateY(-6.15px) rotate(calc(var(--tilt) * 0.993)); }
+  81.88% { transform: translateY(-8.06px) rotate(calc(var(--tilt) * 0.989)); }
+  82.50% { transform: translateY(-9.92px) rotate(calc(var(--tilt) * 0.909)); }
+  83.12% { transform: translateY(-11.57px) rotate(calc(var(--tilt) * 0.757)); }
+  83.75% { transform: translateY(-12.88px) rotate(calc(var(--tilt) * 0.544)); }
+  84.38% { transform: translateY(-13.71px) rotate(calc(var(--tilt) * 0.284)); }
+  85.00% { transform: translateY(-14.00px) rotate(calc(var(--tilt) * 0.000)); }
+  85.62% { transform: translateY(-13.71px) rotate(calc(var(--tilt) * -0.284)); }
+  86.25% { transform: translateY(-12.88px) rotate(calc(var(--tilt) * -0.544)); }
+  86.88% { transform: translateY(-11.57px) rotate(calc(var(--tilt) * -0.757)); }
+  87.50% { transform: translateY(-9.92px) rotate(calc(var(--tilt) * -0.909)); }
+  88.12% { transform: translateY(-8.06px) rotate(calc(var(--tilt) * -0.989)); }
+  88.75% { transform: translateY(-6.15px) rotate(calc(var(--tilt) * -0.993)); }
+  89.38% { transform: translateY(-4.35px) rotate(calc(var(--tilt) * -0.926)); }
+  90.00% { transform: translateY(-2.78px) rotate(calc(var(--tilt) * -0.797)); }
+  90.62% { transform: translateY(-1.52px) rotate(calc(var(--tilt) * -0.622)); }
+  91.25% { transform: translateY(-0.63px) rotate(calc(var(--tilt) * -0.415)); }
+  91.88% { transform: translateY(-0.13px) rotate(calc(var(--tilt) * -0.194)); }
+  92.50% { transform: translateY(0.00px) rotate(calc(var(--tilt) * 0.000)); }
+  93.12% { transform: translateY(0.00px) rotate(calc(var(--tilt) * 0.000)); }
+  93.75% { transform: translateY(0.00px) rotate(calc(var(--tilt) * 0.000)); }
+  94.38% { transform: translateY(0.00px) rotate(calc(var(--tilt) * 0.000)); }
+  95.00% { transform: translateY(0.00px) rotate(calc(var(--tilt) * 0.000)); }
+  95.62% { transform: translateY(0.00px) rotate(calc(var(--tilt) * 0.000)); }
+  96.25% { transform: translateY(0.00px) rotate(calc(var(--tilt) * 0.000)); }
+  96.88% { transform: translateY(0.00px) rotate(calc(var(--tilt) * 0.000)); }
+  97.50% { transform: translateY(0.00px) rotate(calc(var(--tilt) * 0.000)); }
+  98.12% { transform: translateY(0.00px) rotate(calc(var(--tilt) * 0.000)); }
+  98.75% { transform: translateY(0.00px) rotate(calc(var(--tilt) * 0.000)); }
+  99.38% { transform: translateY(0.00px) rotate(calc(var(--tilt) * 0.000)); }
+  100.00% { transform: translateY(0.00px) rotate(calc(var(--tilt) * 0.000)); }
+}
+@keyframes sky-trail {
+  0%, 20% { opacity: 0; }
+  20.62% { opacity: 0.00; }
+  21.25% { opacity: 0.00; }
+  21.88% { opacity: 0.00; }
+  22.50% { opacity: 0.00; }
+  23.12% { opacity: 0.00; }
+  23.75% { opacity: 0.00; }
+  24.38% { opacity: 0.00; }
+  25.00% { opacity: 0.00; }
+  25.62% { opacity: 0.00; }
+  26.25% { opacity: 0.00; }
+  26.88% { opacity: 0.00; }
+  27.50% { opacity: 0.00; }
+  28.12% { opacity: 0.29; }
+  28.75% { opacity: 0.64; }
+  29.38% { opacity: 0.99; }
+  30.00% { opacity: 1.00; }
+  30.62% { opacity: 1.00; }
+  31.25% { opacity: 1.00; }
+  31.88% { opacity: 1.00; }
+  32.50% { opacity: 1.00; }
+  33.12% { opacity: 1.00; }
+  33.75% { opacity: 1.00; }
+  34.38% { opacity: 1.00; }
+  35.00% { opacity: 1.00; }
+  35.62% { opacity: 1.00; }
+  36.25% { opacity: 1.00; }
+  36.88% { opacity: 1.00; }
+  37.50% { opacity: 1.00; }
+  38.12% { opacity: 1.00; }
+  38.75% { opacity: 1.00; }
+  39.38% { opacity: 1.00; }
+  40.00% { opacity: 1.00; }
+  40.62% { opacity: 0.99; }
+  41.25% { opacity: 0.64; }
+  41.88% { opacity: 0.29; }
+  42.50% { opacity: 0.00; }
+  43.12% { opacity: 0.00; }
+  43.75% { opacity: 0.00; }
+  44.38% { opacity: 0.00; }
+  45.00% { opacity: 0.00; }
+  45.62% { opacity: 0.00; }
+  46.25% { opacity: 0.00; }
+  46.88% { opacity: 0.00; }
+  47.50% { opacity: 0.00; }
+  48.12% { opacity: 0.00; }
+  48.75% { opacity: 0.00; }
+  49.38% { opacity: 0.00; }
+  50.00% { opacity: 0.00; }
+  70% { opacity: 0; }
+  70.62% { opacity: 0.00; }
+  71.25% { opacity: 0.00; }
+  71.88% { opacity: 0.00; }
+  72.50% { opacity: 0.00; }
+  73.12% { opacity: 0.00; }
+  73.75% { opacity: 0.00; }
+  74.38% { opacity: 0.00; }
+  75.00% { opacity: 0.00; }
+  75.62% { opacity: 0.00; }
+  76.25% { opacity: 0.00; }
+  76.88% { opacity: 0.00; }
+  77.50% { opacity: 0.00; }
+  78.12% { opacity: 0.29; }
+  78.75% { opacity: 0.64; }
+  79.38% { opacity: 0.99; }
+  80.00% { opacity: 1.00; }
+  80.62% { opacity: 1.00; }
+  81.25% { opacity: 1.00; }
+  81.88% { opacity: 1.00; }
+  82.50% { opacity: 1.00; }
+  83.12% { opacity: 1.00; }
+  83.75% { opacity: 1.00; }
+  84.38% { opacity: 1.00; }
+  85.00% { opacity: 1.00; }
+  85.62% { opacity: 1.00; }
+  86.25% { opacity: 1.00; }
+  86.88% { opacity: 1.00; }
+  87.50% { opacity: 1.00; }
+  88.12% { opacity: 1.00; }
+  88.75% { opacity: 1.00; }
+  89.38% { opacity: 1.00; }
+  90.00% { opacity: 1.00; }
+  90.62% { opacity: 0.99; }
+  91.25% { opacity: 0.64; }
+  91.88% { opacity: 0.29; }
+  92.50% { opacity: 0.00; }
+  93.12% { opacity: 0.00; }
+  93.75% { opacity: 0.00; }
+  94.38% { opacity: 0.00; }
+  95.00% { opacity: 0.00; }
+  95.62% { opacity: 0.00; }
+  96.25% { opacity: 0.00; }
+  96.88% { opacity: 0.00; }
+  97.50% { opacity: 0.00; }
+  98.12% { opacity: 0.00; }
+  98.75% { opacity: 0.00; }
+  99.38% { opacity: 0.00; }
+  100.00% { opacity: 0.00; }
+}
+@keyframes sky-turn {
+  0%, 10.96% { transform: scaleX(-1); }
+  10.97%, 60.96% { transform: scaleX(1); }
+  60.97%, 100% { transform: scaleX(-1); }
+}
+@media (max-width: 1100px) { .skyway { display: none; } }
+@media (prefers-reduced-motion: reduce) { .skyway .flyer, .skyway .bob, .skyway .jet, .skyway .trail { animation: none; } .skyway .flyer { left: 50%; transform: translateY(-14px); } .skyway .pax { display: none; } }
+.brand h1 { margin: 0; display: flex; align-items: center; gap: 12px; font-family: "Fraunces", Georgia, serif; font-weight: 700; font-size: clamp(30px, 3.8vw, 40px); line-height: 1.05; letter-spacing: -.01em; }
+.brand .logo { width: 1.5em; height: auto; flex: none; }
+.brand .logo .top { stop-color: var(--ink); }
+.brand .logo .base { stop-color: var(--ink-soft); }
 .brand p { margin: 2px 0 0; color: var(--ink-soft); font-size: 13px; }
-.source { display: inline-flex; align-items: center; gap: 6px; font-family: var(--font-data); font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--ink-soft); }
-.source .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--warn); }
-.source.mine .dot { background: var(--hl); }
 .actions { display: flex; flex-wrap: wrap; gap: 8px; }
 button, .btn {
   font: 500 13px var(--font-body); color: var(--ink); background: var(--sheet);
@@ -66,14 +424,19 @@ button, .btn {
 button:hover, .btn:hover { border-color: var(--ink-soft); }
 button:focus-visible, .btn:focus-within, .chip:focus-visible { outline: 2px solid var(--hl); outline-offset: 2px; }
 .btn.primary { background: var(--ink); color: var(--paper); border-color: var(--ink); }
-.btn input { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+.vh { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
 .seg { display: inline-flex; border: 1px solid var(--rule); border-radius: 6px; overflow: hidden; }
 .seg button { border: 0; border-radius: 0; }
 .seg button[aria-pressed="true"] { background: var(--ink); color: var(--paper); }
+.seg button.icon { padding-inline: 9px; justify-content: center; }
+.seg button.icon svg { width: 16px; height: 16px; display: block; }
 .toggle { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; padding: 7px 4px; cursor: pointer; }
 .toggle input { accent-color: var(--hl); width: 15px; height: 15px; margin: 0; }
-.seg.speed button { font-family: var(--font-data); font-size: 12px; padding-inline: 10px; }
-#lang { font-family: var(--font-data); font-size: 12px; min-width: 64px; justify-content: center; }
+.seg.speed button { padding-inline: 10px; justify-content: center; min-width: 38px; }
+.seg.speed button svg { display: block; }
+#lang { font-family: var(--font-data); font-size: 12px; justify-content: center; gap: 7px; color: var(--ink-soft); }
+#lang svg { width: 15px; height: 15px; flex: none; color: var(--ink); }
+#lang b { color: var(--ink); font-weight: 700; }
 
 .main { display: grid; grid-template-columns: minmax(0, 1fr) 330px; gap: 18px; align-items: start; }
 @media (max-width: 900px) { .main { grid-template-columns: minmax(0, 1fr); } }
@@ -87,6 +450,8 @@ button:focus-visible, .btn:focus-within, .chip:focus-visible { outline: 2px soli
 #map .land { fill: var(--land); stroke: var(--border-line); stroke-width: .5; }
 #map .land.visited { fill: var(--land-visited); }
 #map .night { fill: var(--night); stroke: none; pointer-events: none; }
+#map .lights { pointer-events: none; }
+#map .lights circle { fill: #ffd27a; }
 #map .route { fill: none; stroke: var(--route); stroke-linecap: round; }
 #map .route.dim { stroke-opacity: .12; }
 #map .trail { fill: none; stroke: var(--ink); stroke-opacity: .75; stroke-width: 2.4; stroke-linecap: round; stroke-dasharray: 1 5; }
@@ -106,10 +471,10 @@ button:focus-visible, .btn:focus-within, .chip:focus-visible { outline: 2px soli
 .tip { position: absolute; pointer-events: none; background: var(--ink); color: var(--paper); font-size: 12px; line-height: 1.45; padding: 6px 9px; border-radius: 6px; max-width: 240px; transform: translate(-50%, calc(-100% - 12px)); }
 .tip b { font-family: var(--font-data); }
 .years { display: flex; flex-wrap: wrap; gap: 6px; padding: 10px 12px; border-top: 1px solid var(--rule); align-items: center; }
-.legend { margin-left: auto; display: inline-flex; align-items: center; gap: 6px; font: 400 11px var(--font-data); color: var(--ink-soft); }
+.legend { margin-left: auto; display: inline-flex; align-items: center; gap: 8px; font: 400 11px var(--font-body); color: var(--ink-soft); }
 .legend i { display: block; width: 84px; height: 6px; border-radius: 3px; }
 .years .lbl { font-size: 11px; letter-spacing: .08em; color: var(--ink-soft); margin-right: 4px; }
-.chip { font: 400 12px var(--font-data); padding: 3px 10px; border-radius: 999px; border: 1px solid var(--rule); background: transparent; color: var(--ink); cursor: pointer; }
+.chip { font: 400 12px var(--font-body); font-variant-numeric: tabular-nums; padding: 3px 10px; border-radius: 999px; border: 1px solid var(--rule); background: transparent; color: var(--ink); cursor: pointer; }
 .chip[aria-pressed="true"] { background: var(--route); border-color: var(--route); color: var(--sheet); }
 
 aside.log { display: grid; gap: 14px; min-width: 0; }
@@ -117,11 +482,16 @@ aside.log { display: grid; gap: 14px; min-width: 0; }
 .panel h2 { margin: 0 0 8px; font-size: 11px; font-weight: 500; letter-spacing: .12em; text-transform: uppercase; color: var(--ink-soft); }
 .tally { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 14px; }
 .tally div { display: grid; }
-.tally .v { font: 700 21px/1.15 var(--font-data); font-variant-numeric: tabular-nums; }
+.tally .v { font: 400 22px/1.2 var(--font-body); font-variant-numeric: tabular-nums; }
 .tally .v small { font-size: 12px; font-weight: 500; color: var(--ink-soft); margin-left: 2px; }
 .tally .k { font-size: 12px; color: var(--ink-soft); }
 .longest { margin-top: 12px; padding-top: 10px; border-top: 1px dashed var(--rule); font-size: 13px; }
-.longest .code { font-weight: 600; }
+.longest .lg-label { font-size: 12px; color: var(--ink-soft); }
+.longest .lg-main { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 12px; }
+.longest .lg-route { font-size: 14px; }
+.longest .lg-km { font: 400 22px/1.2 var(--font-body); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.longest .lg-km small { font-size: 12px; font-weight: 500; color: var(--ink-soft); margin-left: 2px; }
+.longest .lg-sub { color: var(--ink-soft); font-size: 12px; }
 ol.rank { list-style: none; margin: 0; padding: 0; display: grid; gap: 5px; }
 ol.rank li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px; align-items: baseline; font-size: 13px; }
 ol.rank li span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -141,8 +511,23 @@ footer.notes { display: grid; gap: 10px; font-size: 12px; color: var(--ink-soft)
 footer.notes p { margin: 0; }
 .warnbox { border: 1px solid var(--warn); color: var(--ink); background: var(--sheet); border-radius: 8px; padding: 10px 12px; font-size: 13px; }
 .warnbox .code { color: var(--warn); }
-.howto { font-size: 13px; color: var(--ink); }
-.howto code { font-family: var(--font-data); font-size: 12px; background: var(--sheet); border: 1px solid var(--rule); padding: 0 4px; border-radius: 4px; }
+.trivia { background: var(--sheet); border: 1px solid var(--rule); border-radius: 10px; padding: 14px 16px; }
+.trivia-head { display: flex; align-items: center; gap: 14px; margin-bottom: 6px; }
+.trivia-head h2 { margin: 0 auto 0 0; font-size: 11px; font-weight: 500; letter-spacing: .12em; text-transform: uppercase; color: var(--ink-soft); }
+.trivia p { margin: 0; font-size: 16px; line-height: 1.7; color: var(--ink); text-wrap: pretty; }
+button.softbtn { background: none; border: 0; padding: 2px 0; min-height: 0; font-size: 12px; color: var(--ink-soft); }
+button.softbtn:hover { color: var(--ink); }
+.help-btn { width: 34px; justify-content: center; padding-inline: 0; border-radius: 50%; font: 700 14px var(--font-body); }
+.howto-dlg { max-width: min(520px, calc(100vw - 32px)); border: 1px solid var(--rule); border-radius: 12px; background: var(--sheet); color: var(--ink); padding: 20px 22px; }
+.howto-dlg::backdrop { background: rgba(0, 0, 0, .45); }
+.howto-dlg h2 { margin: 0 0 10px; font-size: 18px; font-weight: 700; }
+.howto-dlg h2 + p { margin-top: 0; }
+.howto-dlg p + h2 { margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--rule); font-size: 15px; }
+.howto-dlg { max-height: calc(100dvh - 48px); overflow-y: auto; }
+.howto-dlg p { margin: 0 0 12px; font-size: 14px; line-height: 1.7; }
+.howto-dlg .muted { color: var(--ink-soft); font-size: 13px; }
+.howto-dlg form { display: flex; justify-content: flex-end; margin: 0; }
+.howto-dlg code { font-family: var(--font-data); font-size: 12px; background: var(--sheet); border: 1px solid var(--rule); padding: 0 4px; border-radius: 4px; }
 
 /* Phones and touch screens */
 .more-btn { display: none; }
@@ -153,8 +538,9 @@ button, .btn, .chip { -webkit-tap-highlight-color: transparent; }
   .wrap { gap: 12px; }
   .brand p { font-size: 12px; }
   .actions { width: 100%; }
-  .source { flex-basis: 100%; }
   .more-btn { display: inline-flex; margin-left: auto; min-width: 40px; justify-content: center; font-size: 16px; }
+  .help-btn { order: 1; }
+  .extra { order: 2; }
   .more-btn[aria-expanded="true"] { background: var(--ink); color: var(--paper); border-color: var(--ink); }
   .extra { display: none; flex-basis: 100%; flex-wrap: wrap; gap: 8px; padding: 10px; background: var(--sheet); border: 1px solid var(--rule); border-radius: 8px; }
   .actions.open .extra { display: flex; }
@@ -174,33 +560,44 @@ button, .btn, .chip { -webkit-tap-highlight-color: transparent; }
 <div class="wrap">
   <header class="top">
     <div class="brand">
-      <h1 data-i18n="title">Contrails</h1>
+      <h1><svg class="logo" viewBox="0 0 64 44" aria-hidden="true">
+        <defs>
+          <clipPath id="cloudClip"><rect x="0" y="0" width="64" height="42"/></clipPath>
+          <linearGradient id="cloudShade" gradientUnits="userSpaceOnUse" x1="0" y1="20" x2="0" y2="42"><stop offset="0" class="top"/><stop offset="1" class="base"/></linearGradient>
+        </defs>
+        <g clip-path="url(#cloudClip)" fill="url(#cloudShade)"><circle cx="11" cy="35" r="8"/><circle cx="21" cy="27" r="10.5"/><circle cx="32" cy="16" r="13.5"/><circle cx="44" cy="26" r="11"/><circle cx="54" cy="34" r="8"/><rect x="13" y="26" width="38" height="18"/></g>
+      </svg><span data-i18n="title">Contrails</span></h1>
       <p data-i18n="subtitle">myFlightradar24の書き出しCSVから、これまでの搭乗区間を地図にします。</p>
     </div>
+    <div class="skyway" aria-hidden="true">
+      <svg class="track" viewBox="0 0 100 50" preserveAspectRatio="none"><path d="M20.00 34.00 L21.00 33.96 L22.00 33.85 L23.00 33.66 L24.00 33.39 L25.00 33.06 L26.00 32.66 L27.00 32.20 L28.00 31.68 L29.00 31.11 L30.00 30.50 L31.00 29.85 L32.00 29.16 L33.00 28.46 L34.00 27.73 L35.00 27.00 L36.00 26.27 L37.00 25.54 L38.00 24.84 L39.00 24.15 L40.00 23.50 L41.00 22.89 L42.00 22.32 L43.00 21.80 L44.00 21.34 L45.00 20.94 L46.00 20.61 L47.00 20.34 L48.00 20.15 L49.00 20.04 L50.00 20.00 L51.00 20.04 L52.00 20.15 L53.00 20.34 L54.00 20.61 L55.00 20.94 L56.00 21.34 L57.00 21.80 L58.00 22.32 L59.00 22.89 L60.00 23.50 L61.00 24.15 L62.00 24.84 L63.00 25.54 L64.00 26.27 L65.00 27.00 L66.00 27.73 L67.00 28.46 L68.00 29.16 L69.00 29.85 L70.00 30.50 L71.00 31.11 L72.00 31.68 L73.00 32.20 L74.00 32.66 L75.00 33.06 L76.00 33.39 L77.00 33.66 L78.00 33.85 L79.00 33.96 L80.00 34.00"/></svg>
+      <div class="pax off at-a p1"><i><svg viewBox="0 0 8 12"><circle cx="4" cy="2" r="1.8"/><path d="M2.2 4.6h3.6l.7 4H5.6L5.2 12H4.4L4 9 3.6 12h-.8l-.4-3.4H1.5z"/></svg></i></div><div class="pax off at-a p2"><i><svg viewBox="0 0 8 12"><circle cx="4" cy="2" r="1.8"/><path d="M2.2 4.6h3.6l.7 4H5.6L5.2 12H4.4L4 9 3.6 12h-.8l-.4-3.4H1.5z"/></svg></i></div><div class="pax off at-a p3"><i><svg viewBox="0 0 8 12"><circle cx="4" cy="2" r="1.8"/><path d="M2.2 4.6h3.6l.7 4H5.6L5.2 12H4.4L4 9 3.6 12h-.8l-.4-3.4H1.5z"/></svg></i></div><div class="pax on at-a p1"><i><svg viewBox="0 0 8 12"><circle cx="4" cy="2" r="1.8"/><path d="M2.2 4.6h3.6l.7 4H5.6L5.2 12H4.4L4 9 3.6 12h-.8l-.4-3.4H1.5z"/></svg></i></div><div class="pax on at-a p2"><i><svg viewBox="0 0 8 12"><circle cx="4" cy="2" r="1.8"/><path d="M2.2 4.6h3.6l.7 4H5.6L5.2 12H4.4L4 9 3.6 12h-.8l-.4-3.4H1.5z"/></svg></i></div><div class="pax on at-a p3"><i><svg viewBox="0 0 8 12"><circle cx="4" cy="2" r="1.8"/><path d="M2.2 4.6h3.6l.7 4H5.6L5.2 12H4.4L4 9 3.6 12h-.8l-.4-3.4H1.5z"/></svg></i></div><div class="pax off at-b p1"><i><svg viewBox="0 0 8 12"><circle cx="4" cy="2" r="1.8"/><path d="M2.2 4.6h3.6l.7 4H5.6L5.2 12H4.4L4 9 3.6 12h-.8l-.4-3.4H1.5z"/></svg></i></div><div class="pax off at-b p2"><i><svg viewBox="0 0 8 12"><circle cx="4" cy="2" r="1.8"/><path d="M2.2 4.6h3.6l.7 4H5.6L5.2 12H4.4L4 9 3.6 12h-.8l-.4-3.4H1.5z"/></svg></i></div><div class="pax off at-b p3"><i><svg viewBox="0 0 8 12"><circle cx="4" cy="2" r="1.8"/><path d="M2.2 4.6h3.6l.7 4H5.6L5.2 12H4.4L4 9 3.6 12h-.8l-.4-3.4H1.5z"/></svg></i></div><div class="pax on at-b p1"><i><svg viewBox="0 0 8 12"><circle cx="4" cy="2" r="1.8"/><path d="M2.2 4.6h3.6l.7 4H5.6L5.2 12H4.4L4 9 3.6 12h-.8l-.4-3.4H1.5z"/></svg></i></div><div class="pax on at-b p2"><i><svg viewBox="0 0 8 12"><circle cx="4" cy="2" r="1.8"/><path d="M2.2 4.6h3.6l.7 4H5.6L5.2 12H4.4L4 9 3.6 12h-.8l-.4-3.4H1.5z"/></svg></i></div><div class="pax on at-b p3"><i><svg viewBox="0 0 8 12"><circle cx="4" cy="2" r="1.8"/><path d="M2.2 4.6h3.6l.7 4H5.6L5.2 12H4.4L4 9 3.6 12h-.8l-.4-3.4H1.5z"/></svg></i></div>
+      <div class="flyer"><div class="bob">
+        <svg class="jet" viewBox="0 0 112 16">
+          <defs><linearGradient id="trailFade" x1="0" x2="1"><stop offset="0" stop-opacity="0" class="trail-c"/><stop offset="1" stop-opacity=".95" class="trail-c"/></linearGradient></defs>
+          <rect class="trail" x="8" y="7.2" width="42" height="1.6" rx=".8" fill="url(#trailFade)"/>
+          <path class="body" transform="translate(48 0) scale(.6667)" d="M22 12c0-.9-.7-1.5-1.6-1.5h-4.9L10.6 3H8.5l2.5 7.5H5.9L4.2 8.2H2.7l1 3.8-1 3.8h1.5l1.7-2.3H11L8.5 21h2.1l4.9-7.5h4.9c.9 0 1.6-.6 1.6-1.5z"/>
+        </svg>
+      </div></div>
+    </div>
     <div class="actions">
-      <span class="source" id="source"><span class="dot"></span><span id="sourceText">サンプルデータ表示中</span></span>
-      <label class="btn primary" for="file"><span data-i18n="load">CSVを読み込む</span><input type="file" id="file" accept=".csv,text/csv"></label>
-      <button id="reset" type="button" data-i18n="reset" hidden>サンプルに戻す</button>
-      <div class="seg" role="group" data-i18n-aria="viewGroup" aria-label="地図の種類">
-        <button id="vGlobe" type="button" data-i18n="globe" aria-pressed="true">地球儀</button>
-        <button id="vFlat" type="button" data-i18n="flat" aria-pressed="false">平面</button>
-      </div>
-      <button id="play" type="button">▶ 時系列で再生</button>
+      <button id="csv" class="btn primary" type="button">CSVを読み込む</button>
+      <input type="file" id="file" class="vh" accept=".csv,text/csv" tabindex="-1" aria-hidden="true">
+      <button id="play" type="button">▶ 再生</button>
       <button id="more" class="more-btn" type="button" aria-expanded="false" aria-controls="extra" data-i18n-aria="more" aria-label="表示の設定">⚙</button>
       <div class="extra" id="extra">
       <div class="seg speed" role="group" id="speed" data-i18n-aria="speedGroup" aria-label="再生速度">
-        <button type="button" data-speed="1" aria-pressed="true">1×</button>
-        <button type="button" data-speed="2" aria-pressed="false">2×</button>
-        <button type="button" data-speed="3" aria-pressed="false">3×</button>
+        <button type="button" data-speed="1" data-i18n-aria="speed1" aria-label="等速" aria-pressed="true"><svg viewBox="0 0 6 10" width="6" height="10" fill="currentColor" aria-hidden="true"><path d="M0 0L6 5L0 10Z"/></svg></button>
+        <button type="button" data-speed="2" data-i18n-aria="speed2" aria-label="2倍速" aria-pressed="false"><svg viewBox="0 0 13 10" width="13" height="10" fill="currentColor" aria-hidden="true"><path d="M0 0L6 5L0 10Z"/><path d="M7 0L13 5L7 10Z"/></svg></button>
+        <button type="button" data-speed="3" data-i18n-aria="speed3" aria-label="3倍速" aria-pressed="false"><svg viewBox="0 0 20 10" width="20" height="10" fill="currentColor" aria-hidden="true"><path d="M0 0L6 5L0 10Z"/><path d="M7 0L13 5L7 10Z"/><path d="M14 0L20 5L14 10Z"/></svg></button>
       </div>
       <div class="seg" role="group" data-i18n-aria="themeGroup" aria-label="表示テーマ">
-        <button id="tAuto" type="button" data-i18n="tAuto" aria-pressed="true">自動</button>
-        <button id="tLight" type="button" data-i18n="tLight" aria-pressed="false">ライト</button>
-        <button id="tDark" type="button" data-i18n="tDark" aria-pressed="false">ダーク</button>
+        <button id="tLight" class="icon" type="button" data-i18n-aria="tLight" aria-label="ライト" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6"/></svg></button>
+        <button id="tDark" class="icon" type="button" data-i18n-aria="tDark" aria-label="ダーク" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg></button>
       </div>
-      <label class="toggle" for="codeToggle"><input type="checkbox" id="codeToggle" checked><span data-i18n="codeToggle">航空会社コード</span></label>
-      <button id="lang" type="button" lang="en">EN</button>
+      <button id="lang" type="button"></button>
       </div>
+      <button id="help" class="help-btn" type="button" data-i18n-aria="helpAria" aria-label="使い方と注記">?</button>
     </div>
   </header>
 
@@ -242,11 +639,24 @@ button, .btn, .chip { -webkit-tap-highlight-color: transparent; }
 
   <footer class="notes">
     <div class="warnbox" id="warn" hidden></div>
-    <p class="howto" data-i18n-html="howto"></p>
-    <p data-i18n="privacy"></p>
-    <p data-i18n="notes"></p>
+    <div class="trivia">
+      <div class="trivia-head">
+        <h2 data-i18n="triviaTitle">豆知識</h2>
+        <button type="button" id="triviaNext" class="softbtn"><span aria-hidden="true">↻</span> <span data-i18n="triviaNext">ほかの豆知識</span></button>
+      </div>
+      <p id="triviaText"></p>
+    </div>
   </footer>
 </div>
+
+<dialog id="howto" class="howto-dlg" aria-labelledby="howtoTitle">
+  <h2 id="howtoTitle" data-i18n="howtoBtn">使い方</h2>
+  <p data-i18n-html="howto"></p>
+  <p class="muted" data-i18n="privacy"></p>
+  <h2 data-i18n="aboutTitle">この地図について</h2>
+  <p class="muted" data-i18n="notes"></p>
+  <form method="dialog"><button type="submit" data-i18n="close">閉じる</button></form>
+</dialog>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.9.0/d3.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/topojson/3.0.2/topojson.min.js"></script>
@@ -269,6 +679,14 @@ button, .btn, .chip { -webkit-tap-highlight-color: transparent; }
   const geo = t => ({ countries: topojson.feature(t, t.objects.countries).features,
                       borders: topojson.mesh(t, t.objects.countries, (a, b) => a !== b) });
   const WORLD = { coarse: geo(window.WORLD_TOPO_110), fine: geo(window.WORLD_TOPO_50) };
+  // city lights: the airport list starts with the large international airports, so their positions
+  // stand in for big cities (airports closer than ~60 km to one already taken count as the same city)
+  const CITIES = [];
+  for (const line of window.AIRPORTS_RAW.split("\n").slice(0, 420)) {
+    const [, , lat, lon] = line.split("|");
+    const c = [+lon, +lat];
+    if (!CITIES.some(o => d3.geoDistance(o, c) < 0.0095)) CITIES.push(c);
+  }
 
   // day/night: point where the sun is overhead (NOAA approximation)
   function subsolar(d) {
@@ -292,20 +710,20 @@ button, .btn, .chip { -webkit-tap-highlight-color: transparent; }
   const I18N = {
     ja: {
       title: "Contrails",
-      subtitle: "myFlightradar24の書き出しCSVから、これまでの搭乗区間を地図にします。",
+      subtitle: "フライトを地球儀の上に",
       load: "CSVを読み込む", reset: "サンプルに戻す", viewGroup: "地図の種類", globe: "地球儀", flat: "平面",
-      play: "▶ 時系列で再生", stop: "■ 停止", codeToggle: "航空会社コード",
+      play: "▶ 再生", stop: "❚❚ 停止", codeToggle: "航空会社コード",
       langBtn: "EN", langAria: "Switch to English",
       chartAria: "フライト地図", mapAria: "搭乗した区間の地図", zin: "拡大", zout: "縮小", zfit: "全体表示", more: "表示の設定",
       rankGroup: "ランキングの種類", rRoutes: "区間", rAirports: "空港", rAirlines: "航空会社", rAircraft: "機種", rCountries: "国・地域",
       sample: "サンプルデータ表示中", mine: n => `あなたのCSV · ${n}便`,
-      tallyAll: "集計 · 全期間", tallyYear: y => `集計 · ${y}年`,
-      uFlights: "便", kFlights: "フライト", kDist: "総距離（大圏）", uLaps: "周", kLaps: "地球（赤道 40,075 km）",
+      tallyAll: "全期間", tallyYear: y => `${y}年`,
+      uFlights: "便", kFlights: "フライト", kDist: "総距離", uLaps: "周", kLaps: "地球",
       uHours: "時間", kHours: "搭乗時間", kAirports: "空港", kCountries: "国・地域",
       longest: "最長区間", noFlights: "この期間のフライトはありません。",
       uTimes: "回", uRank: "便", noData: "データがありません（機種・航空会社が空欄のCSVもあります）。",
       selTitle: "選択中の空港", moves: n => `発着 ${n}回`, clearSel: "選択を解除",
-      speedGroup: "再生速度", themeGroup: "表示テーマ", tAuto: "自動", tLight: "ライト", tDark: "ダーク",
+      speedGroup: "再生速度", speed1: "等速", speed2: "2倍速", speed3: "3倍速", themeGroup: "表示テーマ", tAuto: "自動", tLight: "ライト", tDark: "ダーク",
       year: "年", all: "すべて", unknown: "不明", legend: "搭乗回数", legendUnit: "回",
       tipRoute: (n, km) => `${n}回 · ${km} km`,
       warnMissing: (list, more) => `空港を特定できなかった区間があり、地図から外しています：${list}${more ? " ほか" : ""}。空港コードがIATA（3文字）かICAO（4文字）で書かれているか確認してください。`,
@@ -313,26 +731,28 @@ button, .btn, .chip { -webkit-tap-highlight-color: transparent; }
       errEmpty: "CSVに行がありません。myFlightradar24の書き出しファイルか確認してください。",
       errCols: "「From」「To」の列が見つかりません。myFlightradar24から書き出したCSVを選んでください。",
       errNone: "地図にできる区間が1件もありませんでした。From・To列に空港コードが入っているか確認してください。",
-      howto: "使い方：myFlightradar24の <code>Settings → Export</code> でCSVを書き出し、「CSVを読み込む」で選ぶか、地図の上にドラッグしてください。ドラッグで回転、空港をクリックするとその空港の区間だけを強調します。",
+      howto: "myFlightradar24の <code>Settings → Export</code> でCSVを書き出し、「CSVを読み込む」で選ぶか、地図の上にドラッグしてください。地図はドラッグで回転、ホイールか2本指で拡大・縮小できます。空港を選ぶと、その空港の区間だけを強調します。",
+      howtoBtn: "使い方", aboutTitle: "この地図について", helpAria: "使い方と注記", close: "閉じる", triviaTitle: "豆知識", triviaNext: "ほかの豆知識",
+      trivia: ["飛行機雲（contrail）は condensation trail の略です。エンジンの排気に含まれる水蒸気が、上空のおよそ−40℃以下の空気で冷やされて氷の粒になったものです。", "地図上の最短ルートは直線ではなく「大圏航路」です。東京からニューヨークへ向かう便が、アラスカ付近の北の空を通るのはそのためです。", "東へ向かう便は、上空の偏西風（ジェット気流）に押されて速くなります。羽田からロサンゼルスはおよそ10時間、帰りはおよそ12時間かかります。", "旅客機の巡航高度は、およそ10,000〜12,000 m です。エベレスト（8,849 m）よりも高い空を飛んでいます。", "機内の気圧は、標高およそ1,800〜2,400 m の山の上と同じくらいに保たれています。", "上空の機内では、塩味や甘味の感じ方が最大で3割ほど弱まるといわれます。機内食の味付けが濃いめなのはそのためです。", "飛行機の窓には小さな穴が開いています。何枚か重なった窓ガラスの間の気圧をそろえ、曇りを防ぐための「ブリードホール」です。", "旅客機は、平均すると1年に1回ほど落雷を受けるといわれます。機体の外板が電気を逃がすので、乗客は安全です。", "ライト兄弟の初飛行（1903年）の飛行距離は約37 m でした。ボーイング747の翼の端から端までよりも短い距離です。", "シカゴ・オヘア空港のコードが「ORD」なのは、以前の名前「オーチャード・フィールド（Orchard Field）」に由来します。", "ソウル（金浦）〜済州は、世界で最も便数の多い空路のひとつです。羽田〜新千歳も世界の上位に入ります。", "シンガポール〜ニューヨークは約15,300 km。片道18時間を超える、世界で最も長い定期便のひとつです。"],
       privacy: "読み込んだCSVはこのブラウザの中だけで処理され、どこにも送信されません。次に開いたときのために、このブラウザに保存されます。",
-      notes: "線は空港間の大圏ルートで、実際の飛行経路ではありません。再生中の機体アイコンはCSVの機種から、ナローボディ・ワイドボディ・4発機・リージョナルジェット・ターボプロップの5種類で描き分けています。地図の影はいまこの瞬間の夜の側で、縁のグラデーションは薄明を表します。地球儀の背景の星空は飾りで、実際の星の配置ではありません。数字と空港コードには、Airbusがコックピット表示用に開発した書体B612を使っています。空港座標はOurAirports（パブリックドメイン）、国境はNatural Earth（world-atlas）を使用しています。"
+      notes: "線は空港間の大圏ルートで、実際の飛行経路ではありません。再生中の機体アイコンはCSVの機種から、ナローボディ・ワイドボディ・4発機・リージョナルジェット・ターボプロップの5種類で描き分けています。地図の影はいまこの瞬間の夜の側で、縁のグラデーションは薄明を表します。地球儀の背景の星空は飾りで、実際の星の配置ではありません。数字と空港コードには、Airbusがコックピット表示用に開発した書体B612を使っています。空港座標はOurAirports（パブリックドメイン）、国境はNatural Earth（world-atlas）、航空会社の国はOpenFlights（ODbL）を使用しています。"
     },
     en: {
       title: "Contrails",
-      subtitle: "Maps every flight in your myFlightradar24 CSV export.",
+      subtitle: "Maps every flight on the globe.",
       load: "Load CSV", reset: "Back to sample", viewGroup: "Map type", globe: "Globe", flat: "Flat",
-      play: "▶ Play in order", stop: "■ Stop", codeToggle: "Airline code",
+      play: "▶ Playback", stop: "❚❚ Pause", codeToggle: "Airline code",
       langBtn: "日本語", langAria: "日本語に切り替える",
       chartAria: "Flight map", mapAria: "Map of flown routes", zin: "Zoom in", zout: "Zoom out", zfit: "Fit all", more: "Display settings",
       rankGroup: "Ranking type", rRoutes: "Routes", rAirports: "Airports", rAirlines: "Airlines", rAircraft: "Aircraft", rCountries: "Countries",
       sample: "Showing sample data", mine: n => `Your CSV · ${n} flights`,
-      tallyAll: "Totals · all time", tallyYear: y => `Totals · ${y}`,
-      uFlights: "", kFlights: "Flights", kDist: "Distance (great circle)", uLaps: "×", kLaps: "Around the Earth (equator 40,075 km)",
+      tallyAll: "All time", tallyYear: y => `${y}`,
+      uFlights: "", kFlights: "Flights", kDist: "Distance", uLaps: "×", kLaps: "Around the Earth",
       uHours: "h", kHours: "Time in the air", kAirports: "Airports", kCountries: "Countries & regions",
       longest: "Longest", noFlights: "No flights in this period.",
       uTimes: "", uRank: "", noData: "No data (some CSVs leave aircraft and airline blank).",
       selTitle: "Selected airport", moves: n => `${n} departures & arrivals`, clearSel: "Clear selection",
-      speedGroup: "Playback speed", themeGroup: "Theme", tAuto: "Auto", tLight: "Light", tDark: "Dark",
+      speedGroup: "Playback speed", speed1: "Normal speed", speed2: "2× speed", speed3: "3× speed", themeGroup: "Theme", tAuto: "Auto", tLight: "Light", tDark: "Dark",
       year: "Year", all: "All", unknown: "Unknown", legend: "Times flown", legendUnit: "×",
       tipRoute: (n, km) => `${n}× · ${km} km`,
       warnMissing: (list, more) => `Some flights were left off the map because their airport couldn't be identified: ${list}${more ? " and more" : ""}. Check that the airports are written as IATA (3-letter) or ICAO (4-letter) codes.`,
@@ -340,9 +760,11 @@ button, .btn, .chip { -webkit-tap-highlight-color: transparent; }
       errEmpty: "This CSV has no rows. Check that it is a myFlightradar24 export.",
       errCols: "Couldn't find the From and To columns. Choose a CSV exported from myFlightradar24.",
       errNone: "None of the flights could be mapped. Check that the From and To columns contain airport codes.",
-      howto: "How to use: in myFlightradar24 go to <code>Settings → Export</code>, download the CSV, then choose it with “Load CSV” or drop it onto the map. Drag to rotate; click an airport to highlight only its routes.",
+      howto: "In myFlightradar24 go to <code>Settings → Export</code>, download the CSV, then choose it with “Load CSV” or drop it onto the map. Drag to rotate the globe; scroll or pinch to zoom. Choose an airport to highlight only its routes.",
+      howtoBtn: "How to use", aboutTitle: "About this map", helpAria: "How to use and notes", close: "Close", triviaTitle: "Did you know?", triviaNext: "Another one",
+      trivia: ["“Contrail” is short for condensation trail: water vapour in engine exhaust that freezes into ice crystals in air colder than about −40 °C.", "The shortest route on a globe is a great circle, not a straight line on a flat map. That is why flights from Tokyo to New York pass close to Alaska.", "Eastbound flights ride the jet stream. Tokyo Haneda to Los Angeles takes about 10 hours; the return takes about 12.", "Airliners cruise at roughly 10,000–12,000 m, well above the summit of Everest (8,849 m).", "Cabins are pressurised to about the same air pressure as a mountain 1,800–2,400 m high.", "At altitude our sense of salt and sweetness can drop by up to about 30%, which is why airline meals are seasoned more strongly.", "Aircraft windows have a tiny “bleed hole” that balances the pressure between the panes and keeps them from fogging up.", "On average an airliner is struck by lightning about once a year. The metal skin carries the current around the cabin.", "The Wright brothers’ first flight in 1903 covered about 37 m, less than the wingspan of a Boeing 747.", "Chicago O’Hare’s code is ORD because the airport used to be called Orchard Field.", "Seoul Gimpo–Jeju is one of the busiest air routes in the world, and Tokyo Haneda–Sapporo is not far behind.", "Singapore to New York, about 15,300 km and more than 18 hours, is one of the longest scheduled flights in the world."],
       privacy: "Your CSV is processed only in this browser and is never uploaded. It is saved in this browser so it's there the next time you open the page.",
-      notes: "Lines are great-circle routes between airports, not the paths actually flown. During playback the aircraft icon follows the CSV's aircraft type: narrow-body, wide-body, four-engine, regional jet or turboprop. The shaded side of the map is where it is night right now; the soft edge is twilight. The starfield behind the globe is decorative, not a real sky. Numbers and airport codes are set in B612, the typeface Airbus developed for cockpit displays. Airport positions from OurAirports (public domain); borders from Natural Earth via world-atlas."
+      notes: "Lines are great-circle routes between airports, not the paths actually flown. During playback the aircraft icon follows the CSV's aircraft type: narrow-body, wide-body, four-engine, regional jet or turboprop. The shaded side of the map is where it is night right now; the soft edge is twilight. The starfield behind the globe is decorative, not a real sky. Numbers and airport codes are set in B612, the typeface Airbus developed for cockpit displays. Airport positions from OurAirports (public domain); borders from Natural Earth via world-atlas; airline countries from OpenFlights (ODbL)."
     }
   };
   let LANG = "ja";
@@ -437,6 +859,17 @@ button, .btn, .chip { -webkit-tap-highlight-color: transparent; }
   }
   // 航空会社の表示名の置き換え（キーは2文字コード）。直したい航空会社が増えたら1行ずつ足す
   const AIRLINE_NAMES = { ZG: "Zip Air" };
+  // country of the airline (ISO 2-letter), where the airline data is wrong or missing. Key: 2-letter code
+  const AIRLINE_COUNTRY = { ZG: "JP" };
+  // "Delta Air Lines (DL/DAL)" → "US": overrides first, then the ICAO code, then the IATA code
+  function airlineCountry(airline, alCode) {
+    if (AIRLINE_COUNTRY[alCode]) return AIRLINE_COUNTRY[alCode];
+    const table = window.AIRLINE_CC || {};
+    const m = (airline || "").match(/\(([^()]*)\)\s*$/);
+    const codes = m ? m[1].split("/").map(x => x.trim().toUpperCase()) : [];
+    const icao = codes.find(x => /^[A-Z]{3}$/.test(x));
+    return (icao && table[icao]) || (alCode && table[alCode]) || "";
+  }
   // "Japan Airlines (JL/JAL)" → "JL"; falls back to the flight number's prefix
   function airlineCode(airline, no) {
     const m = (airline || "").match(/\(([^()]*)\)\s*$/);
@@ -475,7 +908,7 @@ button, .btn, .chip { -webkit-tap-highlight-color: transparent; }
         date, year: /^\d{4}/.test(date) ? date.slice(0, 4) : "?",
         no: g(r, "flight number"), from, to,
         airline: AIRLINE_NAMES[alCode] || stripParen(g(r, "airline")), aircraft: stripParen(g(r, "aircraft")),
-        alCode, acClass: aircraftClass(g(r, "aircraft")),
+        alCode, alCC: airlineCountry(g(r, "airline"), alCode), acClass: aircraftClass(g(r, "aircraft")),
         reg: g(r, "registration"), hours: parseDur(g(r, "duration")),
         km: d3.geoDistance([from.lon, from.lat], [to.lon, to.lat]) * R_EARTH
       });
@@ -491,6 +924,9 @@ button, .btn, .chip { -webkit-tap-highlight-color: transparent; }
   const svg = d3.select("#map");
   // space behind the globe: black sky, a tiled star field that drifts as the globe turns, an atmosphere glow
   const defs = svg.append("defs");
+  const glowF = defs.append("filter").attr("id", "cityGlow").attr("x", "-50%").attr("y", "-50%").attr("width", "200%").attr("height", "200%");
+  glowF.append("feGaussianBlur").attr("stdDeviation", 1.6).attr("result", "b");
+  const glowM = glowF.append("feMerge"); glowM.append("feMergeNode").attr("in", "b"); glowM.append("feMergeNode").attr("in", "SourceGraphic");
   const starPat = defs.append("pattern").attr("id", "stars").attr("patternUnits", "userSpaceOnUse").attr("width", 560).attr("height", 560);
   {
     const rnd = d3.randomLcg(7);
@@ -510,11 +946,13 @@ button, .btn, .chip { -webkit-tap-highlight-color: transparent; }
   const spaceSky = gSpace.append("rect").attr("fill", "#03060c");
   const spaceStars = gSpace.append("rect").attr("fill", "url(#stars)");
   const spaceGlow = gSpace.append("circle").attr("fill", "url(#atmo)");
+  const gUfo = gSpace.append("g").attr("class", "ufo").attr("display", "none");
   const gSphere = svg.append("path").attr("class", "ocean");
   const gGrat = svg.append("path").attr("class", "grat");
   const gLand = svg.append("g");
   const gBorder = svg.append("path").attr("class", "land").style("fill", "none");
   const gNight = svg.append("g");
+  const gLights = svg.append("g").attr("class", "lights").attr("filter", "url(#cityGlow)");
   const gRoutes = svg.append("g");
   const gAps = svg.append("g");
   const gLabels = svg.append("g");
@@ -622,9 +1060,8 @@ button, .btn, .chip { -webkit-tap-highlight-color: transparent; }
   }
   const routeT = n => { const m = colorMax(); return m > 1 ? Math.log(n) / Math.log(m) : 0; };
   function legendHTML() {
-    const m = colorMax();
     const stops = d3.range(0, 1.0001, 0.2).map(u => routeColor(u)).join(", ");
-    return `<span class="legend" aria-label="${t("legend")}">${t("legend")}　1<i style="background:linear-gradient(90deg, ${stops})"></i>${m}${t("legendUnit")}</span>`;
+    return `<span class="legend" aria-label="${t("legend")}">${t("legend")}<i style="background:linear-gradient(90deg, ${stops})"></i></span>`;
   }
   const onTheme = () => { refreshRouteColors(); if (S.flights.length) { renderYears(); renderStats(); draw(); } };
   try { window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", onTheme); } catch {}
@@ -660,6 +1097,14 @@ button, .btn, .chip { -webkit-tap-highlight-color: transparent; }
       .attr("d", path);
     gBorder.attr("d", path(w.borders));
     gNight.selectAll("path").data(nightShapes()).join("path").attr("class", "night").attr("d", path);
+    // lights come on once the sun is 3° below the horizon and are full at 12° below
+    const [sLon, sLat] = subsolar(new Date());
+    const lit = CITIES.map(c => ({ c, o: Math.max(0, Math.min(1, ((d3.geoDistance(c, [sLon, sLat]) * 180 / Math.PI) - 93) / 9)) }))
+      .filter(d => d.o > 0 && isFront(d.c[0], d.c[1]));
+    const lr = 1.3 * Math.min(2.2, Math.sqrt(S.k));
+    gLights.attr("filter", S.moving ? null : "url(#cityGlow)");
+    gLights.selectAll("circle").data(lit).join("circle")
+      .attr("cx", d => proj(d.c)[0]).attr("cy", d => proj(d.c)[1]).attr("r", lr).attr("opacity", d => 0.35 + 0.6 * d.o);
 
     const sel = S.sel;
     const isNew = d => newest && d.key.includes(newest.from.code) && d.key.includes(newest.to.code);
@@ -750,7 +1195,7 @@ button, .btn, .chip { -webkit-tap-highlight-color: transparent; }
       <div><span class="v">${cc.size}</span><span class="k">${t("kCountries")}</span></div>`;
     const lg = f.reduce((m, x) => (!m || x.km > m.km ? x : m), null);
     $("longest").innerHTML = lg
-      ? `${t("longest")}　<span class="code">${lg.from.code} → ${lg.to.code}</span>　<span class="num">${fmt(lg.km)} km</span><br><span style="color:var(--ink-soft);font-size:12px">${lg.date}${lg.no ? " · " + lg.no : ""}${lg.airline ? " · " + lg.airline : ""}</span>`
+      ? `<div class="lg-label">${t("longest")}</div><div class="lg-main"><span class="lg-route">${lg.from.code} → ${lg.to.code}</span><span class="lg-km">${fmt(lg.km)}<small>km</small></span></div><div class="lg-sub">${lg.date}${lg.no ? " · " + lg.no : ""}${lg.airline ? " · " + lg.airline : ""}</div>`
       : `<span class="empty">${t("noFlights")}</span>`;
     renderRank(f, routes, aps);
     renderSel(f);
@@ -763,8 +1208,11 @@ button, .btn, .chip { -webkit-tap-highlight-color: transparent; }
   function renderRank(f, routes, aps) {
     let items = [];
     if (S.rank === "routes") items = routes.slice().sort((a, b) => b.n - a.n).map(r => ({ label: `<span class="code">${r.a.code} – ${r.b.code}</span>　<span style="color:var(--ink-soft)">${fmt(r.km)} km</span>`, n: r.n }));
-    if (S.rank === "airports") items = aps.sort((a, b) => b.n - a.n).map(a => ({ label: `<span class="code">${a.ap.code}</span>　${a.ap.city || a.ap.name}`, n: a.n, code: a.ap.code }));
-    if (S.rank === "airlines") items = countBy(f, x => x.airline).map(([k, n]) => ({ label: esc(k), n }));
+    if (S.rank === "airports") items = aps.sort((a, b) => b.n - a.n).map(a => ({ label: `${flagOf(a.ap.cc)} <span class="code">${a.ap.code}</span>　${a.ap.city || a.ap.name}`, n: a.n, code: a.ap.code }));
+    if (S.rank === "airlines") {
+      const ccOf = new Map(f.map(x => [x.airline, x.alCC]));
+      items = countBy(f, x => x.airline).map(([k, n]) => ({ label: `${flagOf(ccOf.get(k))} ${esc(k)}`, n }));
+    }
     if (S.rank === "aircraft") items = countBy(f, x => x.aircraft).map(([k, n]) => ({ label: esc(k), n }));
     if (S.rank === "countries") items = countBy(aps, a => a.ap.cc).map(([k]) => ({ label: `${flagOf(k)} ${esc(regionName(k))}`, n: aps.filter(a => a.ap.cc === k).reduce((s, a) => s + a.n, 0) })).sort((a, b) => b.n - a.n);
     const max = items[0]?.n || 1;
@@ -844,12 +1292,12 @@ button, .btn, .chip { -webkit-tap-highlight-color: transparent; }
     S.k = Math.max(0.8, Math.min(12, pinch.k * span(e.touches) / pinch.d)); makeProj(); draw();
   }, { passive: false });
   svg.node().addEventListener("touchend", e => {
-    if (pinch && e.touches.length < 2) { pinch = null; S.moving = !!S.play; draw(); }
+    if (pinch && e.touches.length < 2) { pinch = null; S.moving = playing(); draw(); }
   });
 
   svg.call(d3.drag()
     .on("start", () => { hideTip(); S.moving = true; S.dragging = true; })
-    .on("end", () => { S.moving = !!S.play; S.dragging = false; draw(); })
+    .on("end", () => { S.moving = playing(); S.dragging = false; draw(); })
     .on("drag", e => {
       if (pinch) return;
       if (S.view === "globe") {
@@ -867,14 +1315,6 @@ button, .btn, .chip { -webkit-tap-highlight-color: transparent; }
   $("zout").onclick = () => zoomBy(1 / 1.4);
   $("zfit").onclick = () => { fit(); makeProj(); draw(); };
 
-  function setView(v) {
-    S.view = v; S.k = 1; S.flatT = [0, 0];
-    $("vGlobe").setAttribute("aria-pressed", v === "globe");
-    $("vFlat").setAttribute("aria-pressed", v === "flat");
-    setSize(); draw();
-  }
-  $("vGlobe").onclick = () => setView("globe");
-  $("vFlat").onclick = () => setView("flat");
 
   $("years").addEventListener("click", e => {
     const b = e.target.closest("[data-year]"); if (!b) return;
@@ -937,7 +1377,8 @@ button, .btn, .chip { -webkit-tap-highlight-color: transparent; }
       makeProj(); draw();
     }).on("end interrupt", () => { S.moving = false; draw(); });
   }
-  function setPlayLabel() { $("play").textContent = S.play ? t("stop") : t("play"); }
+  const playing = () => !!(S.play && !S.play.paused);
+  function setPlayLabel() { $("play").textContent = playing() ? t("stop") : t("play"); }
   function hud(f, landed) {
     const dest = `${f.to.code} ${flagOf(f.to.cc)}`;
     $("playstate").textContent = `${f.date}　${f.no ? f.no + "　" : ""}${f.from.code} → ${dest}${landed ? "　" + (f.to.city || "") : ""}　${S.play.i + (landed ? 0 : 1)}/${S.play.list.length}`;
@@ -950,7 +1391,11 @@ button, .btn, .chip { -webkit-tap-highlight-color: transparent; }
     if (was && home) cameraHome();
   }
   $("play").onclick = () => {
-    if (S.play) { stopPlay(true); renderStats(); draw(); return; }
+    if (S.play) { // pause, or pick up again from the same point
+      S.play.paused = !S.play.paused; S.play.last = null;
+      S.moving = !S.play.paused;
+      setPlayLabel(); draw(); return;
+    }
     const list = S.year === "all" ? S.flights : S.flights.filter(x => x.year === S.year);
     if (!list.length) return;
     const reduce = reduceMotion();
@@ -971,6 +1416,7 @@ button, .btn, .chip { -webkit-tap-highlight-color: transparent; }
 
     S.play.timer = d3.timer(now => {
       const P = S.play; if (!P) return;
+      if (P.paused) { P.last = null; return; }
       const L = P.leg;
       // elapsed time scaled by the chosen speed; the camera eases faster too so it keeps up
       const dt = Math.min(100, now - (P.last ?? now)) * S.speed; P.last = now;
@@ -1016,34 +1462,31 @@ button, .btn, .chip { -webkit-tap-highlight-color: transparent; }
 
   // airline-code badge on/off
   S.showCode = true;
-  try { if (localStorage.getItem("flightatlas.code") === "0") S.showCode = false; } catch {}
-  $("codeToggle").checked = S.showCode;
-  $("codeToggle").addEventListener("change", e => {
-    S.showCode = e.target.checked;
-    try { localStorage.setItem("flightatlas.code", S.showCode ? "1" : "0"); } catch {}
-    draw();
-  });
 
-  // theme switch: auto follows the system (or the viewer's own setting); light/dark pin it
+  // theme switch: light / dark pin it; until one is chosen the page follows the system
   const hostTheme = document.documentElement.getAttribute("data-theme");
   const THEME_KEY = "flightatlas.theme";
+  const sysDark = window.matchMedia("(prefers-color-scheme: dark)");
+  let pinnedTheme = null;
+  try { const v = localStorage.getItem(THEME_KEY); if (v === "light" || v === "dark") pinnedTheme = v; } catch {}
   function setTheme(mode, save) {
     const root = document.documentElement;
-    if (mode === "auto") { if (hostTheme) root.setAttribute("data-theme", hostTheme); else root.removeAttribute("data-theme"); }
-    else root.setAttribute("data-theme", mode);
-    [["tAuto", "auto"], ["tLight", "light"], ["tDark", "dark"]].forEach(([id, m]) => $(id).setAttribute("aria-pressed", m === mode));
+    pinnedTheme = mode;
+    if (mode) root.setAttribute("data-theme", mode);
+    else if (hostTheme) root.setAttribute("data-theme", hostTheme);
+    else root.removeAttribute("data-theme");
+    const shown = mode || hostTheme || (sysDark.matches ? "dark" : "light");
+    $("tLight").setAttribute("aria-pressed", shown === "light");
+    $("tDark").setAttribute("aria-pressed", shown === "dark");
     if (save) try { localStorage.setItem(THEME_KEY, mode); } catch {}
   }
-  $("tAuto").onclick = () => setTheme("auto", true);
   $("tLight").onclick = () => setTheme("light", true);
   $("tDark").onclick = () => setTheme("dark", true);
-  {
-    let m = "auto";
-    try { const v = localStorage.getItem(THEME_KEY); if (v === "light" || v === "dark") m = v; } catch {}
-    setTheme(m, false);
-  }
+  try { sysDark.addEventListener("change", () => { if (!pinnedTheme) setTheme(null, false); }); } catch {}
+  setTheme(pinnedTheme, false);
 
   // language switch
+  const GLOBE_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.6 2.6 3.9 5.6 3.9 9s-1.3 6.4-3.9 9c-2.6-2.6-3.9-5.6-3.9-9s1.3-6.4 3.9-9z"/></svg>';
   function applyLang() {
     document.documentElement.lang = LANG;
     document.title = t("title");
@@ -1052,10 +1495,12 @@ button, .btn, .chip { -webkit-tap-highlight-color: transparent; }
     document.querySelectorAll("[data-i18n-aria]").forEach(el => { el.setAttribute("aria-label", t(el.dataset.i18nAria)); });
     $("zfit").title = t("zfit");
     const lb = $("lang");
-    lb.textContent = t("langBtn"); lb.setAttribute("aria-label", t("langAria")); lb.lang = LANG === "ja" ? "en" : "ja";
+    lb.innerHTML = GLOBE_ICON + (LANG === "en" ? "<b>EN</b>/JP" : "EN/<b>JP</b>");
+    lb.setAttribute("aria-label", t("langAria"));
     setPlayLabel();
     setRegionNames();
-    $("sourceText").textContent = S.mine ? t("mine", S.flights.length) : t("sample");
+    showTrivia(false);
+    $("csv").textContent = S.mine ? t("reset") : t("load");
   }
   $("lang").onclick = () => {
     LANG = LANG === "ja" ? "en" : "ja";
@@ -1063,6 +1508,21 @@ button, .btn, .chip { -webkit-tap-highlight-color: transparent; }
     applyLang();
     if (S.flights.length) renderAll();
   };
+
+  // trivia: a random one on each visit; "another one" never repeats the current one
+  let triviaIdx = -1;
+  function showTrivia(next) {
+    const list = t("trivia");
+    if (next || triviaIdx < 0) {
+      let i; do { i = Math.floor(Math.random() * list.length); } while (list.length > 1 && i === triviaIdx);
+      triviaIdx = i;
+    }
+    $("triviaText").textContent = list[triviaIdx];
+  }
+  $("triviaNext").onclick = () => showTrivia(true);
+  const howto = $("howto");
+  $("help").onclick = () => howto.showModal();
+  howto.addEventListener("click", e => { if (e.target === howto) howto.close(); }); // a click on the backdrop closes it
 
   $("more").onclick = () => {
     const open = document.querySelector(".actions").classList.toggle("open");
@@ -1075,9 +1535,7 @@ button, .btn, .chip { -webkit-tap-highlight-color: transparent; }
     if (!flights.length) throw new Error(t("errNone"));
     stopPlay(false);
     Object.assign(S, { flights, missing, mine, year: "all", sel: null });
-    $("source").classList.toggle("mine", mine);
-    $("sourceText").textContent = mine ? t("mine", flights.length) : t("sample");
-    $("reset").hidden = !mine;
+    $("csv").textContent = mine ? t("reset") : t("load");
     fit(); setSize(); renderAll();
   }
   function readFile(file) {
@@ -1097,11 +1555,38 @@ button, .btn, .chip { -webkit-tap-highlight-color: transparent; }
   chart.addEventListener("dragover", e => { e.preventDefault(); chart.classList.add("drop"); });
   chart.addEventListener("dragleave", () => chart.classList.remove("drop"));
   chart.addEventListener("drop", e => { e.preventDefault(); chart.classList.remove("drop"); readFile(e.dataTransfer.files[0]); });
-  $("reset").onclick = () => { try { localStorage.removeItem(STORE_KEY); } catch {} load(SAMPLE, false); };
+  $("csv").onclick = () => {
+    if (!S.mine) { $("file").click(); return; }
+    try { localStorage.removeItem(STORE_KEY); } catch {}
+    load(SAMPLE, false);
+  };
 
+  const sky = document.querySelector(".skyway");
+  new ResizeObserver(() => {
+    const w = sky.clientWidth; // steepest climb: arc h·sin²(πs), 14px high over 60% of the width → slope πh/L
+    if (w) sky.style.setProperty("--tilt", (Math.atan(Math.PI * 14 / (0.6 * w)) * 180 / Math.PI).toFixed(2) + "deg");
+  }).observe(sky);
   new ResizeObserver(() => { const w = chart.clientWidth; if (Math.abs(w - W) > 2) { setSize(); draw(); } }).observe(chart);
 
-  d3.interval(() => { if (!S.moving) draw(); }, 60000); // keep the night shadow current
+  d3.interval(() => { if (!S.moving) draw(); }, 60000); // keep the night shadow, lights, sun and moon current
+
+  gUfo.html('<ellipse rx="9" ry="2.6" fill="#8b98a0"/><path d="M-4.5,-1.2 A4.5,4 0 0 1 4.5,-1.2 Z" fill="#b8e6f0" opacity=".85"/>' +
+            '<circle cx="-5" cy=".6" r=".8" fill="#ffe28a"/><circle cx="0" cy="1.1" r=".8" fill="#ffe28a"/><circle cx="5" cy=".6" r=".8" fill="#ffe28a"/>' +
+            '<path d="M-3,2.4 L-6,9 L6,9 L3,2.4 Z" fill="#b8e6f0" opacity=".12"/>');
+  function ufoFlight() {
+    if (reduceMotion() || document.hidden) { d3.timeout(ufoFlight, 60000); return; }
+    const ltr = Math.random() < 0.5, y0 = H * (0.12 + Math.random() * 0.5), y1 = y0 + (Math.random() - 0.5) * H * 0.3;
+    const ms = 4200 + Math.random() * 2500, x0 = ltr ? -20 : W + 20, x1 = ltr ? W + 20 : -20;
+    gUfo.attr("display", null);
+    const tm = d3.timer(el => {
+      const u = Math.min(1, el / ms);
+      const x = x0 + (x1 - x0) * u, y = y0 + (y1 - y0) * u + Math.sin(u * Math.PI * 6) * 4;
+      gUfo.attr("transform", `translate(${x.toFixed(1)},${y.toFixed(1)}) rotate(${(Math.sin(u * Math.PI * 6) * 6).toFixed(1)}) scale(.9)`)
+        .attr("opacity", Math.min(1, u * 8, (1 - u) * 8) * 0.8);
+      if (u >= 1) { tm.stop(); gUfo.attr("display", "none"); d3.timeout(ufoFlight, 45000 + Math.random() * 75000); }
+    });
+  }
+  d3.timeout(ufoFlight, 12000 + Math.random() * 18000);
 
   applyLang();
   refreshRouteColors();

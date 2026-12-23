@@ -31,6 +31,7 @@ jobs:
           pip install pycountry
           mkdir -p work/data work/dl/package
           curl -fsSL -o work/data/airports.csv https://raw.githubusercontent.com/davidmegginson/ourairports-data/main/airports.csv
+          curl -fsSL -o work/data/airlines.dat https://raw.githubusercontent.com/jpatokal/openflights/master/data/airlines.dat
           curl -fsSL -o work/dl/package/countries-110m.json https://cdn.jsdelivr.net/npm/world-atlas@2.0.2/countries-110m.json
           curl -fsSL -o work/dl/package/countries-50m.json https://cdn.jsdelivr.net/npm/world-atlas@2.0.2/countries-50m.json
 

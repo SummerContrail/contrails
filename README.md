@@ -60,6 +60,8 @@ pip install pycountry
 mkdir -p work/data work/dl
 # 空港データ
 curl -L -o work/data/airports.csv https://raw.githubusercontent.com/davidmegginson/ourairports-data/main/airports.csv
+# 航空会社の国（国旗の表示用）
+curl -L -o work/data/airlines.dat https://raw.githubusercontent.com/jpatokal/openflights/master/data/airlines.dat
 # 世界地図データ（2つの解像度）
 mkdir -p work/dl/package
 curl -L -o work/dl/package/countries-110m.json https://cdn.jsdelivr.net/npm/world-atlas@2.0.2/countries-110m.json
@@ -87,3 +89,4 @@ python3 tools/build_page.py work/data.js  # → index.html
 
 - 空港：OurAirports（パブリックドメイン）
 - 国境：Natural Earth（パブリックドメイン）／ world-atlas（ISC License）
+- 航空会社の国：OpenFlights `airlines.dat`（Open Database License）
