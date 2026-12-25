@@ -70,7 +70,9 @@ header.top { display: flex; flex-wrap: wrap; align-items: flex-end; justify-cont
 .skyway .pax.at-a { left: 6%; } .skyway .pax.at-b { left: 94%; }
 .skyway .pax.off.at-a { animation: pax-a-off 26s linear infinite; } .skyway .pax.on.at-a { animation: pax-a-on 26s linear infinite; }
 .skyway .pax.off.at-b { animation: pax-b-off 26s linear infinite; } .skyway .pax.on.at-b { animation: pax-b-on 26s linear infinite; }
-.skyway .pax.p2 { animation-delay: .45s; } .skyway .pax.p3 { animation-delay: .9s; }
+/* same specificity as the rules above, so the shorthand there does not reset the delay to 0 */
+.skyway .pax.off.p2, .skyway .pax.on.p2 { animation-delay: .45s; }
+.skyway .pax.off.p3, .skyway .pax.on.p3 { animation-delay: .9s; }
 @keyframes pax-step { from { transform: translateY(0); } to { transform: translateY(-1px); } }
 @keyframes pax-a-off {
   0% { opacity: 0; transform: translateX(-14px); }
@@ -439,8 +441,14 @@ button:focus-visible, .btn:focus-within, .chip:focus-visible { outline: 2px soli
 #lang svg { width: 15px; height: 15px; flex: none; color: var(--ink); }
 #lang b { color: var(--ink); font-weight: 700; }
 
-.main { display: grid; grid-template-columns: minmax(0, 1fr) 330px; gap: 18px; align-items: start; }
-@media (max-width: 900px) { .main { grid-template-columns: minmax(0, 1fr); } }
+.main { display: grid; grid-template-columns: minmax(0, 1fr) 330px; grid-template-rows: auto 1fr; gap: 18px; align-items: start; }
+.main > .chart { grid-column: 1; grid-row: 1; }
+.main > aside.log { grid-column: 2; grid-row: 1 / span 2; }
+.main > .trivia { grid-column: 1; grid-row: 2; }
+@media (max-width: 900px) {
+  .main { grid-template-columns: minmax(0, 1fr); grid-template-rows: none; }
+  .main > .chart, .main > aside.log, .main > .trivia { grid-column: 1; grid-row: auto; }
+}
 
 .chart { background: var(--sheet); border: 1px solid var(--rule); border-radius: 10px; overflow: hidden; position: relative; min-width: 0; }
 .chart.drop { outline: 2px dashed var(--route); outline-offset: -8px; }
@@ -468,6 +476,11 @@ button:focus-visible, .btn:focus-within, .chip:focus-visible { outline: 2px soli
 .mapbar > * { pointer-events: auto; }
 .zoom { display: grid; gap: 4px; }
 .zoom button { width: 32px; height: 32px; justify-content: center; padding: 0; font: 700 16px var(--font-data); }
+.zoom .spin-btn { margin-top: 6px; }
+.zoom .spin-btn svg { width: 17px; height: 17px; display: block; }
+.zoom .spin-btn .off { display: none; }
+.zoom .spin-btn[aria-pressed="false"] { color: var(--ink-soft); }
+.zoom .spin-btn[aria-pressed="false"] .off { display: inline; }
 .playstate { align-self: flex-start; font-family: var(--font-data); font-size: 12px; background: var(--sheet); border: 1px solid var(--rule); border-radius: 6px; padding: 4px 8px; }
 .tip { position: absolute; pointer-events: none; background: var(--ink); color: var(--paper); font-size: 12px; line-height: 1.45; padding: 6px 9px; border-radius: 6px; max-width: 240px; transform: translate(-50%, calc(-100% - 12px)); }
 .tip b { font-family: var(--font-data); }
@@ -501,6 +514,7 @@ ol.rank li .cnt { font-family: var(--font-num); font-variant-numeric: tabular-nu
 ol.rank li .bar { grid-column: 1 / -1; height: 3px; background: var(--rule); border-radius: 2px; overflow: hidden; margin-top: -2px; }
 ol.rank li .bar i { display: block; height: 100%; background: var(--route); }
 ol.rank li.click { cursor: pointer; }
+ol.rank li.on { background: var(--route-soft); border-radius: 4px; box-shadow: 0 0 0 4px var(--route-soft); }
 ol.rank li.click:hover span:first-child { text-decoration: underline; }
 .tabs { display: flex; gap: 4px; margin-bottom: 10px; flex-wrap: wrap; }
 .tabs button { font-size: 12px; padding: 4px 9px; }
@@ -615,6 +629,7 @@ button, .btn, .chip { -webkit-tap-highlight-color: transparent; }
           <button type="button" id="zin" data-i18n-aria="zin" aria-label="拡大">+</button>
           <button type="button" id="zout" data-i18n-aria="zout" aria-label="縮小">−</button>
           <button type="button" id="zfit" data-i18n-aria="zfit" aria-label="全体表示">⌂</button>
+          <button type="button" id="zspin" class="spin-btn" data-i18n-aria="zspin" aria-label="自動回転" aria-pressed="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19.5 12a7.5 7.5 0 1 1-2.2-5.3"/><path d="M19.8 4.2v3.6h-3.6"/><path class="off" d="M4 4l16 16"/></svg></button>
         </div>
       </div>
       <div class="tip" id="tip" hidden></div>
@@ -639,10 +654,7 @@ button, .btn, .chip { -webkit-tap-highlight-color: transparent; }
         <ol class="rank" id="rank"></ol>
       </div>
     </aside>
-  </div>
 
-  <footer class="notes">
-    <div class="warnbox" id="warn" hidden></div>
     <div class="trivia">
       <div class="trivia-head">
         <h2 data-i18n="triviaTitle">豆知識</h2>
@@ -650,6 +662,10 @@ button, .btn, .chip { -webkit-tap-highlight-color: transparent; }
       </div>
       <p id="triviaText"></p>
     </div>
+  </div>
+
+  <footer class="notes">
+    <div class="warnbox" id="warn" hidden></div>
   </footer>
 </div>
 
@@ -716,7 +732,7 @@ button, .btn, .chip { -webkit-tap-highlight-color: transparent; }
       load: "CSVを読み込む", reset: "サンプルに戻す", viewGroup: "地図の種類", globe: "地球儀", flat: "平面",
       play: "▶ 再生", stop: "❚❚ 停止", codeToggle: "航空会社コード",
       langBtn: "EN", langAria: "Switch to English",
-      chartAria: "フライト地図", mapAria: "搭乗した区間の地図", zin: "拡大", zout: "縮小", zfit: "全体表示", more: "表示の設定",
+      chartAria: "フライト地図", mapAria: "搭乗した区間の地図", zin: "拡大", zout: "縮小", zfit: "全体表示", zspin: "自動回転", spinOn: "自動回転：オン（押すと止めます）", spinOff: "自動回転：オフ（押すと回します）", more: "表示の設定",
       rankGroup: "ランキングの種類", rRoutes: "区間", rAirports: "空港", rAirlines: "航空会社", rAircraft: "機種", rCountries: "国・地域",
       sample: "サンプルデータ表示中", mine: n => `あなたのCSV · ${n}便`,
       tallyAll: "全期間", tallyYear: y => `${y}年`,
@@ -724,7 +740,7 @@ button, .btn, .chip { -webkit-tap-highlight-color: transparent; }
       uHours: "時間", kHours: "搭乗時間", kAirports: "空港", kCountries: "国・地域",
       longest: "最長区間", noFlights: "この期間のフライトはありません。",
       uTimes: "回", uRank: "便", noData: "データがありません（機種・航空会社が空欄のCSVもあります）。",
-      selTitle: "選択中の空港", moves: n => `発着 ${n}回`, clearSel: "選択を解除",
+      selTitle: "選択中の空港", selRouteTitle: "選択中の区間", timesFlown: n => `${n}回搭乗`, moves: n => `発着 ${n}回`, clearSel: "選択を解除",
       speedGroup: "再生速度", speed1: "等速", speed2: "2倍速", speed3: "3倍速", themeGroup: "表示テーマ", tAuto: "自動", tLight: "ライト", tDark: "ダーク",
       year: "年", all: "すべて", unknown: "不明", legend: "搭乗回数", legendUnit: "回",
       tipRoute: (n, km) => `${n}回 · ${km} km`,
@@ -745,7 +761,7 @@ button, .btn, .chip { -webkit-tap-highlight-color: transparent; }
       load: "Load CSV", reset: "Back to sample", viewGroup: "Map type", globe: "Globe", flat: "Flat",
       play: "▶ Playback", stop: "❚❚ Pause", codeToggle: "Airline code",
       langBtn: "日本語", langAria: "日本語に切り替える",
-      chartAria: "Flight map", mapAria: "Map of flown routes", zin: "Zoom in", zout: "Zoom out", zfit: "Fit all", more: "Display settings",
+      chartAria: "Flight map", mapAria: "Map of flown routes", zin: "Zoom in", zout: "Zoom out", zfit: "Fit all", zspin: "Auto-rotate", spinOn: "Auto-rotate is on (click to stop)", spinOff: "Auto-rotate is off (click to turn on)", more: "Display settings",
       rankGroup: "Ranking type", rRoutes: "Routes", rAirports: "Airports", rAirlines: "Airlines", rAircraft: "Aircraft", rCountries: "Countries",
       sample: "Showing sample data", mine: n => `Your CSV · ${n} flights`,
       tallyAll: "All time", tallyYear: y => `${y}`,
@@ -753,7 +769,7 @@ button, .btn, .chip { -webkit-tap-highlight-color: transparent; }
       uHours: "h", kHours: "Time in the air", kAirports: "Airports", kCountries: "Countries & regions",
       longest: "Longest", noFlights: "No flights in this period.",
       uTimes: "", uRank: "", noData: "No data (some CSVs leave aircraft and airline blank).",
-      selTitle: "Selected airport", moves: n => `${n} departures & arrivals`, clearSel: "Clear selection",
+      selTitle: "Selected airport", selRouteTitle: "Selected route", timesFlown: n => `flown ${n}×`, moves: n => `${n} departures & arrivals`, clearSel: "Clear selection",
       speedGroup: "Playback speed", speed1: "Normal speed", speed2: "2× speed", speed3: "3× speed", themeGroup: "Theme", tAuto: "Auto", tLight: "Light", tDark: "Dark",
       year: "Year", all: "All", unknown: "Unknown", legend: "Times flown", legendUnit: "×",
       tipRoute: (n, km) => `${n}× · ${km} km`,
@@ -920,7 +936,7 @@ button, .btn, .chip { -webkit-tap-highlight-color: transparent; }
   }
 
   // ---------- state ----------
-  const S = { flights: [], missing: new Map(), mine: false, year: "all", sel: null, view: "globe", rank: "routes",
+  const S = { flights: [], missing: new Map(), mine: false, year: "all", sel: null, selRoute: null, view: "globe", rank: "routes",
               rotate: [-139, -30], k: 1, play: null, flatT: [0, 0] };
   const $ = id => document.getElementById(id);
   const svg = d3.select("#map");
@@ -1108,23 +1124,23 @@ button, .btn, .chip { -webkit-tap-highlight-color: transparent; }
     gLights.selectAll("circle").data(lit).join("circle")
       .attr("cx", d => proj(d.c)[0]).attr("cy", d => proj(d.c)[1]).attr("r", d => lr * (1 + 1.2 * d.w)).attr("opacity", d => d.o * (0.6 + 0.4 * d.w));
 
-    const sel = S.sel;
+    const sel = S.sel, selR = S.selRoute;
     const isNew = d => newest && d.key.includes(newest.from.code) && d.key.includes(newest.to.code);
-    routes.sort((a, b) => a.n - b.n); // most-flown routes on top
+    routes.sort((a, b) => (a.key === selR) - (b.key === selR) || a.n - b.n); // chosen route, then most-flown, on top
     gRoutes.selectAll("path").data(routes, d => d.key).join("path").order()
-      .attr("class", d => "route" + (sel && d.a.code !== sel && d.b.code !== sel ? " dim" : ""))
+      .attr("class", d => "route" + ((sel && d.a.code !== sel && d.b.code !== sel) || (selR && d.key !== selR) ? " dim" : "") + (d.key === selR ? " focus" : ""))
       .style("stroke", d => routeColor(routeT(d.n)))
-      .attr("stroke-width", d => (1.2 + 2.2 * routeT(d.n) + (isNew(d) ? 1.4 : 0)) * Math.min(1.6, Math.sqrt(S.k)))
-      .attr("stroke-opacity", d => isNew(d) ? 1 : 0.62 + 0.33 * routeT(d.n))
+      .attr("stroke-width", d => (1.2 + 2.2 * routeT(d.n) + (isNew(d) ? 1.4 : 0) + (d.key === selR ? 2 : 0)) * Math.min(1.6, Math.sqrt(S.k)))
+      .attr("stroke-opacity", d => isNew(d) || d.key === selR ? 1 : 0.62 + 0.33 * routeT(d.n))
       .attr("d", d => path({ type: "LineString", coordinates: [[d.a.lon, d.a.lat], [d.b.lon, d.b.lat]] }))
       .on("mousemove", (e, d) => tip(e, routeTip(d)))
       .on("mouseleave", hideTip)
-      .on("click", (e, d) => { e.stopPropagation(); tip(e, routeTip(d)); });
+      .on("click", (e, d) => { e.stopPropagation(); selectRoute(d.key === S.selRoute ? null : d.key); });
 
     const maxA = d3.max(aps, a => a.n) || 1;
     const shown = aps.filter(a => isFront(a.ap.lon, a.ap.lat)).sort((a, b) => a.n - b.n);
     gAps.selectAll("circle").data(shown, d => d.ap.code).join("circle")
-      .attr("class", d => "ap" + (d.ap.code === sel ? " sel" : ""))
+      .attr("class", d => "ap" + (d.ap.code === sel || (selR && selR.split("–").includes(d.ap.code)) ? " sel" : ""))
       .attr("r", d => 2.6 + 4 * Math.sqrt(d.n / maxA))
       .attr("cx", d => proj([d.ap.lon, d.ap.lat])[0])
       .attr("cy", d => proj([d.ap.lon, d.ap.lat])[1])
@@ -1134,7 +1150,8 @@ button, .btn, .chip { -webkit-tap-highlight-color: transparent; }
 
     const labelN = S.k >= 2 ? 40 : 12;
     const lab = shown.slice().sort((a, b) => b.n - a.n).slice(0, labelN);
-    if (sel && !lab.find(l => l.ap.code === sel)) { const s = shown.find(a => a.ap.code === sel); if (s) lab.push(s); }
+    for (const c of [sel, ...(selR ? selR.split("–") : [])])
+      if (c && !lab.find(l => l.ap.code === c)) { const s = shown.find(a => a.ap.code === c); if (s) lab.push(s); }
     lab.sort((a, b) => a.n - b.n);
     gLabels.selectAll("text").data(lab, d => d.ap.code).join("text").order()
       .attr("class", "aplabel")
@@ -1209,7 +1226,7 @@ button, .btn, .chip { -webkit-tap-highlight-color: transparent; }
   }
   function renderRank(f, routes, aps) {
     let items = [];
-    if (S.rank === "routes") items = routes.slice().sort((a, b) => b.n - a.n).map(r => ({ label: `<span class="code">${r.a.code} – ${r.b.code}</span>　<span class="km">${fmt(r.km)} km</span>`, n: r.n }));
+    if (S.rank === "routes") items = routes.slice().sort((a, b) => b.n - a.n).map(r => ({ route: r.key, label: `<span class="code">${r.a.code} – ${r.b.code}</span>　<span class="km">${fmt(r.km)} km</span>`, n: r.n }));
     if (S.rank === "airports") items = aps.sort((a, b) => b.n - a.n).map(a => ({ label: `${flagOf(a.ap.cc)} <span class="code">${a.ap.code}</span>　${a.ap.city || a.ap.name}`, n: a.n, code: a.ap.code }));
     if (S.rank === "airlines") {
       const ccOf = new Map(f.map(x => [x.airline, x.alCC]));
@@ -1220,11 +1237,23 @@ button, .btn, .chip { -webkit-tap-highlight-color: transparent; }
     const max = items[0]?.n || 1;
     const unit = S.rank === "airports" || S.rank === "countries" ? t("uTimes") : t("uRank");
     $("rank").innerHTML = items.length ? items.slice(0, 10).map(it =>
-      `<li class="${it.code ? "click" : ""}" ${it.code ? `data-code="${it.code}"` : ""}><span>${it.label}</span><span class="cnt">${it.n}${unit}</span><span class="bar"><i style="width:${(it.n / max * 100).toFixed(1)}%${S.rank === "routes" ? ";background:" + routeColor(routeT(it.n)) : ""}"></i></span></li>`).join("")
+      `<li class="${it.code || it.route ? "click" : ""}${it.route && it.route === S.selRoute ? " on" : ""}" ${it.code ? `data-code="${it.code}"` : ""}${it.route ? `data-route="${it.route}"` : ""}><span>${it.label}</span><span class="cnt">${it.n}${unit}</span><span class="bar"><i style="width:${(it.n / max * 100).toFixed(1)}%${S.rank === "routes" ? ";background:" + routeColor(routeT(it.n)) : ""}"></i></span></li>`).join("")
       : `<li class="empty">${t("noData")}</li>`;
   }
   function renderSel(f) {
     const box = $("selbox");
+    if (S.selRoute) {
+      const [a, b] = S.selRoute.split("–");
+      const fl = f.filter(x => [x.from.code, x.to.code].sort().join("–") === [a, b].sort().join("–")).slice().reverse();
+      if (!fl.length) { box.hidden = true; return; }
+      box.hidden = false;
+      box.innerHTML = `<h2>${t("selRouteTitle")}</h2><h3><span class="code">${a} – ${b}</span>　<span class="km">${fmt(fl[0].km)} km</span></h3>
+        <p>${esc(fl[0].from.code === a ? fl[0].from.city : fl[0].to.city)} – ${esc(fl[0].from.code === b ? fl[0].from.city : fl[0].to.city)} · ${t("timesFlown", fl.length)}</p>
+        <ol class="rank">${fl.slice(0, 8).map(x => `<li><span>${x.date}　<span class="code">${x.from.code} → ${x.to.code}</span></span><span class="cnt">${esc(x.no || "")}</span></li>`).join("")}</ol>
+        <div style="margin-top:10px"><button type="button" id="clearSel">${t("clearSel")}</button></div>`;
+      $("clearSel").onclick = () => selectRoute(null);
+      return;
+    }
     if (!S.sel) { box.hidden = true; return; }
     const ap = byIata.get(S.sel) || byIcao.get(S.sel);
     const fl = f.filter(x => x.from.code === S.sel || x.to.code === S.sel);
@@ -1254,8 +1283,30 @@ button, .btn, .chip { -webkit-tap-highlight-color: transparent; }
   function renderAll() { renderYears(); renderStats(); draw(); renderWarn(); }
 
   // ---------- interactions ----------
+  function selectRoute(key) {
+    S.selRoute = key; S.sel = null; hideTip();
+    const r = key && aggregate(visible()).routes.find(x => x.key === key);
+    if (r) {
+      const a = [r.a.lon, r.a.lat], b = [r.b.lon, r.b.lat];
+      const mid = d3.geoInterpolate(a, b)(0.5), half = d3.geoDistance(a, b) / 2;
+      // the ends sit sin(half) of the globe's radius from the centre: zoom until they reach ~70% of it
+      const k = Math.max(1, Math.min(8, 0.7 / Math.max(Math.sin(half), 0.01)));
+      flyTo([-mid[0], -Math.max(-60, Math.min(60, mid[1]))], k);
+    }
+    renderStats(); draw();
+  }
+  function flyTo(target, k) {
+    const from = S.rotate.slice(), k0 = S.k;
+    const to = [from[0] + wrap180(target[0] - from[0]), target[1]];
+    if (reduceMotion()) { S.rotate = to; S.k = k; makeProj(); draw(); return; }
+    S.moving = true;
+    d3.transition().duration(900).ease(d3.easeCubicInOut).tween("fly", () => t => {
+      S.rotate = [from[0] + (to[0] - from[0]) * t, from[1] + (to[1] - from[1]) * t];
+      S.k = k0 * Math.pow(k / k0, t); makeProj(); draw();
+    }).on("end interrupt", () => { S.moving = playing(); draw(); });
+  }
   function selectAirport(code) {
-    S.sel = code;
+    S.sel = code; if (code) S.selRoute = null;
     if (code && S.view === "globe") {
       const ap = byIata.get(code) || byIcao.get(code);
       if (ap && !isFront(ap.lon, ap.lat)) spinTo([-ap.lon, -ap.lat]);
@@ -1311,7 +1362,7 @@ button, .btn, .chip { -webkit-tap-highlight-color: transparent; }
       makeProj(); draw();
     }));
   svg.on("wheel", e => { e.preventDefault(); zoomBy(e.deltaY < 0 ? 1.15 : 1 / 1.15); }, { passive: false });
-  svg.on("click", () => { hideTip(); if (S.sel) selectAirport(null); });
+  svg.on("click", () => { hideTip(); if (S.selRoute) selectRoute(null); else if (S.sel) selectAirport(null); });
   function zoomBy(f) { S.k = Math.max(0.8, Math.min(12, S.k * f)); makeProj(); draw(); }
   $("zin").onclick = () => zoomBy(1.4);
   $("zout").onclick = () => zoomBy(1 / 1.4);
@@ -1320,7 +1371,7 @@ button, .btn, .chip { -webkit-tap-highlight-color: transparent; }
 
   $("years").addEventListener("click", e => {
     const b = e.target.closest("[data-year]"); if (!b) return;
-    S.year = b.dataset.year; stopPlay(false); renderYears(); renderStats(); draw();
+    S.year = b.dataset.year; S.selRoute = null; stopPlay(false); renderYears(); renderStats(); draw();
   });
   document.querySelector(".tabs").addEventListener("click", e => {
     const b = e.target.closest("[data-rank]"); if (!b) return;
@@ -1329,6 +1380,8 @@ button, .btn, .chip { -webkit-tap-highlight-color: transparent; }
     renderStats();
   });
   document.querySelector("aside.log").addEventListener("click", e => {
+    const r = e.target.closest("li[data-route]");
+    if (r) { selectRoute(r.dataset.route === S.selRoute ? null : r.dataset.route); return; }
     const li = e.target.closest("li[data-code]"); if (!li) return;
     selectAirport(li.dataset.code);
   });
@@ -1401,7 +1454,7 @@ button, .btn, .chip { -webkit-tap-highlight-color: transparent; }
     const list = S.year === "all" ? S.flights : S.flights.filter(x => x.year === S.year);
     if (!list.length) return;
     const reduce = reduceMotion();
-    S.sel = null;
+    S.sel = null; S.selRoute = null;
     S.play = { i: 0, cur: null, arrived: null, list, prog: 0, last: null, phase: "fly" };
     S.moving = true;
     setPlayLabel(); $("playstate").hidden = false;
@@ -1496,6 +1549,7 @@ button, .btn, .chip { -webkit-tap-highlight-color: transparent; }
     document.querySelectorAll("[data-i18n-html]").forEach(el => { el.innerHTML = t(el.dataset.i18nHtml); });
     document.querySelectorAll("[data-i18n-aria]").forEach(el => { el.setAttribute("aria-label", t(el.dataset.i18nAria)); });
     $("zfit").title = t("zfit");
+    $("zspin").title = S.autoSpin ? t("spinOn") : t("spinOff");
     const lb = $("lang");
     lb.innerHTML = GLOBE_ICON + (LANG === "en" ? "<b>EN</b>/JP" : "EN/<b>JP</b>");
     lb.setAttribute("aria-label", t("langAria"));
@@ -1536,7 +1590,7 @@ button, .btn, .chip { -webkit-tap-highlight-color: transparent; }
     const { flights, missing } = toFlights(text);
     if (!flights.length) throw new Error(t("errNone"));
     stopPlay(false);
-    Object.assign(S, { flights, missing, mine, year: "all", sel: null });
+    Object.assign(S, { flights, missing, mine, year: "all", sel: null, selRoute: null });
     $("csv").textContent = mine ? t("reset") : t("load");
     fit(); setSize(); renderAll();
   }
@@ -1571,6 +1625,43 @@ button, .btn, .chip { -webkit-tap-highlight-color: transparent; }
   new ResizeObserver(() => { const w = chart.clientWidth; if (Math.abs(w - W) > 2) { setSize(); draw(); } }).observe(chart);
 
   d3.interval(() => { if (!S.moving) draw(); }, 60000); // keep the night shadow, lights, sun and moon current
+
+  // idle spin: after 10 s with no touch, click, scroll or key, the globe slowly turns west to east
+  // (one turn in about 90 s). Any input stops it at once; it waits while playback is running or paused.
+  const IDLE_MS = 10000, SPIN_DEG_PER_MS = 0.004;
+  function setAutoSpin(on) {
+    S.autoSpin = on;
+    $("zspin").setAttribute("aria-pressed", String(on));
+    $("zspin").title = on ? t("spinOn") : t("spinOff");
+    try { localStorage.setItem("flightatlas.spin", on ? "1" : "0"); } catch {}
+    if (!on) stopSpin();
+  }
+  $("zspin").onclick = () => setAutoSpin(!S.autoSpin);
+  let idleTimer = null, spin = null;
+  function stopSpin() {
+    if (!spin) return;
+    spin.stop(); spin = null;
+    S.moving = playing(); draw();
+  }
+  function armIdle() {
+    clearTimeout(idleTimer);
+    idleTimer = setTimeout(() => {
+      if (!S.autoSpin) return;
+      if (S.play || S.dragging || reduceMotion() || !S.flights.length) { armIdle(); return; }
+      let last = null;
+      S.moving = true; // coarse outlines while turning, like dragging
+      spin = d3.timer(now => {
+        const dt = Math.min(100, now - (last ?? now)); last = now;
+        S.rotate = [S.rotate[0] + dt * SPIN_DEG_PER_MS, S.rotate[1]];
+        makeProj(); draw();
+      });
+    }, IDLE_MS);
+  }
+  for (const ev of ["pointerdown", "wheel", "keydown", "touchstart"])
+    document.addEventListener(ev, () => { stopSpin(); armIdle(); }, { capture: true, passive: true });
+  try { S.autoSpin = localStorage.getItem("flightatlas.spin") !== "0"; } catch { S.autoSpin = true; }
+  setAutoSpin(S.autoSpin);
+  armIdle();
 
   gUfo.html('<ellipse rx="9" ry="2.6" fill="#8b98a0"/><path d="M-4.5,-1.2 A4.5,4 0 0 1 4.5,-1.2 Z" fill="#b8e6f0" opacity=".85"/>' +
             '<circle cx="-5" cy=".6" r=".8" fill="#ffe28a"/><circle cx="0" cy="1.1" r=".8" fill="#ffe28a"/><circle cx="5" cy=".6" r=".8" fill="#ffe28a"/>' +

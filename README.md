@@ -36,6 +36,7 @@ myFlightradar24 の書き出しCSVを読み込み、これまでの搭乗区間�
 ```
 flight-atlas/
 ├── index.html                    完成版（データ埋め込み済み）。生成物なので git には入れない
+├── assets/                       タブとホーム画面のアイコン（favicon.svg ほか）
 ├── src/
 │   └── template.html             ページ本体（HTML/CSS/JS）。データ部分は /*DATA*/ のプレースホルダー
 ├── tools/

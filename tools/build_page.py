@@ -13,6 +13,9 @@ page = (
     '<meta name="apple-mobile-web-app-capable" content="yes">\n'
     '<meta name="mobile-web-app-capable" content="yes">\n'
     '<meta name="apple-mobile-web-app-title" content="Contrails">\n'
+    '<link rel="icon" type="image/svg+xml" href="assets/favicon.svg">\n'
+    '<link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32.png">\n'
+    '<link rel="apple-touch-icon" href="assets/apple-touch-icon.png">\n'
     '<meta name="theme-color" content="#eef1ea" media="(prefers-color-scheme: light)">\n'
     '<meta name="theme-color" content="#0d161c" media="(prefers-color-scheme: dark)">\n'
     "</head>\n<body>\n"
