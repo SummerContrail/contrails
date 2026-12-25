@@ -85,10 +85,12 @@
 ```
 flight-atlas/
 ├── index.html               完成版。ダブルクリックで開く        ← 生成物
+├── places.js                足あと用の都市データ（開いたときだけ読む）← 生成物
 ├── src/
 │   └── template.html        ページ本体 HTML / CSS / JS          ← 編集するのはここ
 ├── tools/
 │   ├── build_data.py        素材 → work/data.js
+│   ├── build_places.py      GeoNames の都市 → work/places.js（足あと用）
 │   └── build_page.py        template.html + data.js → index.html
 ├── work/
 │   ├── data/  dl/           ダウンロードした素材

@@ -26,4 +26,8 @@ page = (
     + "\n</body>\n</html>\n"
 )
 (root / "index.html").write_text(page, encoding="utf-8")
+# city list for the footprints screen, loaded on demand next to index.html (built by build_places.py)
+places = Path(sys.argv[1]).parent / "places.js"
+if places.exists():
+    (root / "places.js").write_bytes(places.read_bytes())
 print("wrote", root / "index.html")

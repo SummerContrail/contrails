@@ -586,9 +586,59 @@ button, .btn, .chip, a { -webkit-tap-highlight-color: transparent; touch-action:
 .yv-card .best b { font: 400 15px var(--font-num); color: var(--ink); font-variant-numeric: tabular-nums; }
 .yv-card svg { display: block; width: 100%; overflow: visible; }
 /* blue and green: ground (green) to sky (blue) up every bar */
-.yv { --yv-blue: #1d6fa8; --yv-green: #2e9460; }
-@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .yv { --yv-blue: #5cc8e6; --yv-green: #5fd08f; } }
-:root[data-theme="dark"] .yv { --yv-blue: #5cc8e6; --yv-green: #5fd08f; }
+.yv, .fp { --yv-blue: #1d6fa8; --yv-green: #2e9460; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) :is(.yv, .fp) { --yv-blue: #5cc8e6; --yv-green: #5fd08f; } }
+:root[data-theme="dark"] :is(.yv, .fp) { --yv-blue: #5cc8e6; --yv-green: #5fd08f; }
+
+/* footprints page */
+.golinks { display: flex; flex-wrap: wrap; gap: 8px; }
+.fp { display: grid; gap: 18px; }
+.fp-map { position: relative; padding: 0; overflow: hidden; }
+.fp-map svg { display: block; width: 100%; touch-action: pan-x pan-y; cursor: grab; }
+.fp-map svg:active { cursor: grabbing; }
+.fp-map .ground, .fp-map .maybe, .fp-map .land { vector-effect: non-scaling-stroke; }
+.fp-map .sea { fill: var(--water); }
+.fp-map .land { fill: var(--land); stroke: var(--border-line); stroke-width: .4; }
+.fp-map .land.on { fill: var(--land-visited); }
+.fp-map .ground { fill: none; stroke: var(--yv-green); stroke-width: 2; stroke-dasharray: 5 4; stroke-linecap: round; }
+.fp-map .maybe { fill: none; stroke: var(--ink-soft); stroke-width: 1.2; stroke-dasharray: 2 4; stroke-linecap: round; opacity: .7; }
+.fp-map .c-air { fill: var(--yv-blue); stroke: var(--sheet); stroke-width: 1.5; }
+.fp-map .c-ground { fill: var(--yv-green); stroke: var(--sheet); stroke-width: 1.5; }
+.fp-map .lab { font: 400 10.5px var(--font-body); fill: var(--ink); paint-order: stroke; stroke: var(--sheet); stroke-width: 3px; stroke-linejoin: round; pointer-events: none; }
+.fp-legend { position: absolute; left: 12px; bottom: 10px; display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 11px; color: var(--ink-soft);
+  background: color-mix(in srgb, var(--sheet) 85%, transparent); padding: 4px 10px; border-radius: 6px; }
+.fp-legend i { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 5px; vertical-align: -1px; }
+.fp-legend i.l { width: 16px; height: 0; border-radius: 0; border-top: 2px dashed var(--yv-green); vertical-align: 3px; }
+.fp-cols { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); gap: 18px; align-items: start; }
+@media (max-width: 900px) { .fp-cols { grid-template-columns: minmax(0, 1fr); } }
+.fp-cc { padding: 10px 0; border-top: 1px dashed var(--rule); }
+.fp-cc:first-of-type { border-top: 0; padding-top: 2px; }
+.fp-cc h3 { margin: 0 0 6px; font-size: 13px; font-weight: 700; display: flex; justify-content: space-between; gap: 8px; }
+.fp-cc h3 small { font-weight: 400; color: var(--ink-soft); font-size: 11px; white-space: nowrap; }
+.fp-chips { display: flex; flex-wrap: wrap; gap: 5px; }
+.fp-chip { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; padding: 2px 9px; border-radius: 12px; border: 1px solid var(--rule); background: var(--paper); }
+.fp-chip::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--yv-blue); flex: none; }
+.fp-chip.g::before { background: var(--yv-green); }
+.fp-chip .x { border: 0; background: none; min-height: 0; padding: 0 0 0 2px; font-size: 12px; color: var(--ink-soft); }
+.fp-chip small { color: var(--ink-soft); font-size: 10.5px; }
+.fp-tools { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 6px; }
+.fp-tools h2 { margin: 0; }
+.fp-tools .toggle { font-size: 12px; color: var(--ink-soft); display: inline-flex; align-items: center; gap: 6px; }
+.fp-trip { padding: 10px 0; border-top: 1px dashed var(--rule); display: grid; gap: 6px; }
+.fp-trip .when { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; font-size: 13px; }
+.fp-trip .when .d { color: var(--ink-soft); font-family: var(--font-num); font-variant-numeric: tabular-nums; font-size: 12px; }
+.fp-trip .gap { font-size: 11.5px; color: var(--warn); }
+.fp-trip .add { font-size: 12px; min-height: 28px; padding: 2px 10px; }
+.fp-trip.is-gap { box-shadow: inset 3px 0 0 var(--warn); padding-left: 10px; }
+.fp-search { display: grid; gap: 6px; }
+.fp-search input { font: inherit; font-size: 16px; padding: 8px 10px; border-radius: 8px; border: 1px solid var(--rule); background: var(--paper); color: var(--ink); width: 100%; }
+.fp-search .hint { font-size: 11px; color: var(--ink-soft); }
+.fp-search ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+.fp-search li button { width: 100%; justify-content: flex-start; text-align: left; gap: 8px; border: 0; background: none; padding: 6px 8px; min-height: 0; font-size: 13px; border-radius: 6px; }
+.fp-search li button:hover, .fp-search li button:focus-visible { background: var(--paper); }
+.fp-search li small { color: var(--ink-soft); font-size: 11px; }
+.fp-note { margin: 0; font-size: 12px; color: var(--ink-soft); }
+.fp-export { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
 .yv-card .g0 { stop-color: var(--yv-green); } .yv-card .g1 { stop-color: var(--yv-blue); }
 .yv-card .bar.zero { fill: none; }
 .yv-card .trail-g0 { stop-color: var(--yv-blue); stop-opacity: 0; } .yv-card .trail-g1 { stop-color: var(--yv-blue); stop-opacity: .9; }
@@ -724,7 +774,10 @@ button, .btn, .chip, a { -webkit-tap-highlight-color: transparent; touch-action:
         <h2 id="tallyTitle">集計</h2>
         <div class="tally" id="tally"></div>
         <div class="longest" id="longest"></div>
+        <div class="golinks">
         <a class="golink" href="#years" id="yearsLink"><svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><rect x="1.5" y="8" width="3" height="6.5" rx="1"/><rect x="6.5" y="4" width="3" height="10.5" rx="1"/><rect x="11.5" y="1.5" width="3" height="13" rx="1"/></svg><span data-i18n="yearsLink">年ごとに比べる</span> <span aria-hidden="true">→</span></a>
+        <a class="golink" href="#footprints" id="fpLink"><svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><ellipse cx="5" cy="10.5" rx="2.3" ry="3.2"/><circle cx="3.3" cy="5.6" r=".9"/><circle cx="5.2" cy="5" r=".9"/><circle cx="7" cy="5.8" r=".9"/><ellipse cx="11" cy="7" rx="2.3" ry="3.2"/><circle cx="9.3" cy="2.1" r=".9"/><circle cx="11.2" cy="1.5" r=".9"/><circle cx="13" cy="2.3" r=".9"/></svg><span data-i18n="fpLink">足あと</span> <span aria-hidden="true">→</span></a>
+        </div>
       </div>
       <div class="panel">
         <div class="tabs" role="group" data-i18n-aria="rankGroup" aria-label="ランキングの種類">
@@ -759,6 +812,34 @@ button, .btn, .chip, a { -webkit-tap-highlight-color: transparent; touch-action:
     <div class="panel">
       <h2 data-i18n="yTable">一覧</h2>
       <div class="yv-table-wrap"><table class="yv-table" id="yvTable"></table></div>
+    </div>
+  </section>
+
+  <section class="fp" id="fpView" hidden>
+    <div class="yv-head">
+      <button type="button" class="yv-back" id="fpBack"><span aria-hidden="true">←</span> <span data-i18n="back">地図に戻る</span></button>
+      <h1 data-i18n="fpTitle">足あと</h1>
+      <span class="sum" data-i18n="fpSum">飛行機で降りた街と、そこから地上で訪ねた街</span>
+    </div>
+    <div class="yv-facts" id="fpFacts"></div>
+    <div class="panel fp-map" id="fpMapBox">
+      <svg id="fpMap" role="img" data-i18n-aria="fpMapAria" aria-label="訪れた都市の地図"></svg>
+      <div class="fp-legend"><span><i style="background:var(--yv-blue)"></i><span data-i18n="fpLAir">空港のある街</span></span><span><i style="background:var(--yv-green)"></i><span data-i18n="fpLGround">地上で訪ねた街</span></span><span><i class="l"></i><span data-i18n="fpLRoute">地上の移動</span></span></div>
+    </div>
+    <div class="fp-cols">
+      <div class="panel" id="fpPlaces"></div>
+      <div class="panel">
+        <div class="fp-tools">
+          <h2 data-i18n="fpTrips">旅の記録に行き先を足す</h2>
+          <label class="toggle"><input type="checkbox" id="fpGapOnly"> <span data-i18n="fpGapOnly">陸路の候補だけ</span></label>
+        </div>
+        <p class="fp-note" data-i18n="fpTripsNote">各便で着いたあと、次の便に乗るまでに訪ねた街を足します。オレンジの線は、着いた空港と次の便の出発空港が違う「陸路の候補」です。</p>
+        <div id="fpTrips"></div>
+        <div class="fp-export" style="margin-top:12px">
+          <button type="button" class="btn primary" id="fpExport" data-i18n="fpExport">行き先入りのCSVを書き出す</button>
+          <span class="fp-note" data-i18n="fpExportNote">次回このCSVを「CSVを読み込む」で選ぶと、行き先も元どおりになります。</span>
+        </div>
+      </div>
     </div>
   </section>
 
@@ -839,6 +920,17 @@ button, .btn, .chip, a { -webkit-tap-highlight-color: transparent; touch-action:
       longest: "最長区間", noFlights: "この期間のフライトはありません。",
       uTimes: "回", uRank: "便", noData: "データがありません（機種・航空会社が空欄のCSVもあります）。",
       yearsLink: "年ごとに比べる", yearsTitle: "年ごとの比較", back: "地図に戻る",
+      fpLink: "足あと", fpTitle: "足あと", fpSum: "飛行機で降りた街と、そこから地上で訪ねた街", fpMapAria: "訪れた都市の地図",
+      fpLAir: "空港のある街", fpLGround: "地上で訪ねた街", fpLRoute: "地上の移動",
+      fpCities: "都市", fpRegions: "州・県", fpCountries: "国・地域", fpGround: "地上で訪ねた街", fpGroundS: n => n ? `陸路の候補があと${n}件` : "陸路の候補はすべて確認済み",
+      fpCitiesS: n => `うち空港のある街 ${n}`, fpRegionsS: "都市が属する州・県の数", fpCountriesS: "空港と訪ねた街から",
+      fpPlaces: "訪れた街", fpPlacesN: (c, r) => `${c}都市 · ${r}州・県`,
+      fpTrips: "旅の記録に行き先を足す", fpGapOnly: "陸路の候補だけ",
+      fpTripsNote: "各便で着いたあと、次の便に乗るまでに訪ねた街を足します。オレンジの印は、着いた空港と次の便の出発空港が違う「陸路の候補」です。",
+      fpGap: (a, b) => `次の便は ${b} 発：${a} から地上で移動？`, fpAdd: "＋ 行った街", fpSearch: "都市名で探す（日本語・英語）", fpNearby: c => `${c} の近く`,
+      fpNoMatch: "見つかりません。綴りを変えるか、近くの大きな街を選んでください。", fpLoading: "都市データを読み込み中…", fpLoadErr: "都市データ（places.js）を読み込めませんでした。",
+      fpExport: "行き先入りのCSVを書き出す", fpExportNote: "次回このCSVを「CSVを読み込む」で選ぶと、行き先も元どおりになります。", fpRemove: n => `${n}を外す`,
+      fpMore: n => `ほか${n}便を表示`, fpEmpty: "表示する便がありません。",
       yFlights: "フライト数", yKm: "飛行距離", yHours: "飛行時間", yAirports: "訪れた空港", yCountries: "国・地域", yTable: "一覧",
       yYear: "年", yLongest: "最長区間", yBest: "最多", ySum: (a, b, n) => `${a}–${b}年 · ${n}年間`,
       yHint: "グラフや表の行を押すと、その年の地図に移ります。",
@@ -859,7 +951,7 @@ button, .btn, .chip, a { -webkit-tap-highlight-color: transparent; touch-action:
       howtoBtn: "使い方", aboutTitle: "この地図について", helpAria: "使い方と注記", close: "閉じる", triviaTitle: "豆知識", triviaNext: "ほかの豆知識",
       trivia: ["飛行機雲（contrail）は condensation trail の略です。エンジンの排気に含まれる水蒸気が、上空のおよそ−40℃以下の空気で冷やされて氷の粒になったものです。", "地図上の最短ルートは直線ではなく「大圏航路」です。東京からニューヨークへ向かう便が、アラスカ付近の北の空を通るのはそのためです。", "東へ向かう便は、上空の偏西風（ジェット気流）に押されて速くなります。羽田からロサンゼルスはおよそ10時間、帰りはおよそ12時間かかります。", "旅客機の巡航高度は、およそ10,000〜12,000 m です。エベレスト（8,849 m）よりも高い空を飛んでいます。", "機内の気圧は、標高およそ1,800〜2,400 m の山の上と同じくらいに保たれています。", "上空の機内では、塩味や甘味の感じ方が最大で3割ほど弱まるといわれます。機内食の味付けが濃いめなのはそのためです。", "飛行機の窓には小さな穴が開いています。何枚か重なった窓ガラスの間の気圧をそろえ、曇りを防ぐための「ブリードホール」です。", "旅客機は、平均すると1年に1回ほど落雷を受けるといわれます。機体の外板が電気を逃がすので、乗客は安全です。", "ライト兄弟の初飛行（1903年）の飛行距離は約37 m でした。ボーイング747の翼の端から端までよりも短い距離です。", "シカゴ・オヘア空港のコードが「ORD」なのは、以前の名前「オーチャード・フィールド（Orchard Field）」に由来します。", "ソウル（金浦）〜済州は、世界で最も便数の多い空路のひとつです。羽田〜新千歳も世界の上位に入ります。", "シンガポール〜ニューヨークは約15,300 km。片道18時間を超える、世界で最も長い定期便のひとつです。"],
       privacy: "読み込んだCSVはこのブラウザの中だけで処理され、どこにも送信されません。次に開いたときのために、このブラウザに保存されます。",
-      notes: "線は空港間の大圏ルートで、実際の飛行経路ではありません。再生中の機体アイコンはCSVの機種から、ナローボディ・ワイドボディ・4発機・リージョナルジェット・ターボプロップの5種類で描き分けています。地図の影はいまこの瞬間の夜の側で、縁のグラデーションは薄明を表します。地球儀の背景の星空は飾りで、実際の星の配置ではありません。数字と空港コードには、Airbusがコックピット表示用に開発した書体B612を使っています。空港座標はOurAirports（パブリックドメイン）、国境と夜の街の灯り（人口50万人以上の都市）はNatural Earth（world-atlas）、航空会社の国はOpenFlights（ODbL）を使用しています。"
+      notes: "線は空港間の大圏ルートで、実際の飛行経路ではありません。再生中の機体アイコンはCSVの機種から、ナローボディ・ワイドボディ・4発機・リージョナルジェット・ターボプロップの5種類で描き分けています。地図の影はいまこの瞬間の夜の側で、縁のグラデーションは薄明を表します。地球儀の背景の星空は飾りで、実際の星の配置ではありません。数字と空港コードには、Airbusがコックピット表示用に開発した書体B612を使っています。空港座標はOurAirports（パブリックドメイン）、国境と夜の街の灯り（人口50万人以上の都市）はNatural Earth（world-atlas）、航空会社の国はOpenFlights（ODbL）、「足あと」の都市名と州・県はGeoNames（CC BY 4.0）を使用しています。"
     },
     en: {
       title: "Contrails",
@@ -876,6 +968,17 @@ button, .btn, .chip, a { -webkit-tap-highlight-color: transparent; touch-action:
       longest: "Longest", noFlights: "No flights in this period.",
       uTimes: "", uRank: "", noData: "No data (some CSVs leave aircraft and airline blank).",
       yearsLink: "Compare years", yearsTitle: "Year by year", back: "Back to map",
+      fpLink: "Footprints", fpTitle: "Footprints", fpSum: "Where you landed, and where you went on the ground from there", fpMapAria: "Map of cities visited",
+      fpLAir: "Airport city", fpLGround: "Visited on the ground", fpLRoute: "Overland",
+      fpCities: "Cities", fpRegions: "States & provinces", fpCountries: "Countries & regions", fpGround: "Visited on the ground", fpGroundS: n => n ? `${n} possible overland gaps left` : "All overland gaps checked",
+      fpCitiesS: n => `${n} with your airports`, fpRegionsS: "that those cities belong to", fpCountriesS: "from airports and places visited",
+      fpPlaces: "Places", fpPlacesN: (c, r) => `${c} cities · ${r} regions`,
+      fpTrips: "Add places to your trips", fpGapOnly: "Overland gaps only",
+      fpTripsNote: "After each flight, add the towns you visited before your next flight. The orange mark shows a possible overland gap: the next flight leaves from a different airport.",
+      fpGap: (a, b) => `Next flight leaves from ${b}: overland from ${a}?`, fpAdd: "+ Place", fpSearch: "Search a city", fpNearby: c => `Near ${c}`,
+      fpNoMatch: "No match. Try another spelling, or pick the nearest larger town.", fpLoading: "Loading city data…", fpLoadErr: "Couldn't load the city data (places.js).",
+      fpExport: "Export CSV with places", fpExportNote: "Load this CSV with “Load CSV” next time and your places come back too.", fpRemove: n => `Remove ${n}`,
+      fpMore: n => `Show ${n} more flights`, fpEmpty: "No flights to show.",
       yFlights: "Flights", yKm: "Distance", yHours: "Flight time", yAirports: "Airports visited", yCountries: "Countries & regions", yTable: "Table",
       yYear: "Year", yLongest: "Longest leg", yBest: "Peak", ySum: (a, b, n) => `${a}–${b} · ${n} years`,
       yHint: "Tap a chart column or a table row to see that year on the map.",
@@ -896,7 +999,7 @@ button, .btn, .chip, a { -webkit-tap-highlight-color: transparent; touch-action:
       howtoBtn: "How to use", aboutTitle: "About this map", helpAria: "How to use and notes", close: "Close", triviaTitle: "Did you know?", triviaNext: "Another one",
       trivia: ["“Contrail” is short for condensation trail: water vapour in engine exhaust that freezes into ice crystals in air colder than about −40 °C.", "The shortest route on a globe is a great circle, not a straight line on a flat map. That is why flights from Tokyo to New York pass close to Alaska.", "Eastbound flights ride the jet stream. Tokyo Haneda to Los Angeles takes about 10 hours; the return takes about 12.", "Airliners cruise at roughly 10,000–12,000 m, well above the summit of Everest (8,849 m).", "Cabins are pressurised to about the same air pressure as a mountain 1,800–2,400 m high.", "At altitude our sense of salt and sweetness can drop by up to about 30%, which is why airline meals are seasoned more strongly.", "Aircraft windows have a tiny “bleed hole” that balances the pressure between the panes and keeps them from fogging up.", "On average an airliner is struck by lightning about once a year. The metal skin carries the current around the cabin.", "The Wright brothers’ first flight in 1903 covered about 37 m, less than the wingspan of a Boeing 747.", "Chicago O’Hare’s code is ORD because the airport used to be called Orchard Field.", "Seoul Gimpo–Jeju is one of the busiest air routes in the world, and Tokyo Haneda–Sapporo is not far behind.", "Singapore to New York, about 15,300 km and more than 18 hours, is one of the longest scheduled flights in the world."],
       privacy: "Your CSV is processed only in this browser and is never uploaded. It is saved in this browser so it's there the next time you open the page.",
-      notes: "Lines are great-circle routes between airports, not the paths actually flown. During playback the aircraft icon follows the CSV's aircraft type: narrow-body, wide-body, four-engine, regional jet or turboprop. The shaded side of the map is where it is night right now; the soft edge is twilight. The starfield behind the globe is decorative, not a real sky. Numbers and airport codes are set in B612, the typeface Airbus developed for cockpit displays. Airport positions from OurAirports (public domain); borders and the city lights (cities of 500,000+) from Natural Earth via world-atlas; airline countries from OpenFlights (ODbL)."
+      notes: "Lines are great-circle routes between airports, not the paths actually flown. During playback the aircraft icon follows the CSV's aircraft type: narrow-body, wide-body, four-engine, regional jet or turboprop. The shaded side of the map is where it is night right now; the soft edge is twilight. The starfield behind the globe is decorative, not a real sky. Numbers and airport codes are set in B612, the typeface Airbus developed for cockpit displays. Airport positions from OurAirports (public domain); borders and the city lights (cities of 500,000+) from Natural Earth via world-atlas; airline countries from OpenFlights (ODbL); city and state/province names on Footprints from GeoNames (CC BY 4.0)."
     }
   };
   let LANG = "ja";
@@ -975,6 +1078,18 @@ button, .btn, .chip, a { -webkit-tap-highlight-color: transparent; touch-action:
     row.push(f); if (row.some(v => v.trim() !== "")) rows.push(row);
     return rows;
   }
+  // places visited on the ground after a flight, kept in an extra CSV column:
+  // "Lisbon|PT|Lisbon|38.7251|-9.1498; Porto|PT|Porto|41.1496|-8.6110"  (city|country|state or province|lat|lon)
+  const VISIT_COL = "visited";
+  function parseVisits(cell) {
+    return (cell || "").split(";").map(x => x.trim()).filter(Boolean).map(x => {
+      const [name, cc, region, lat, lon] = x.split("|").map(v => (v || "").trim());
+      return { name, cc: (cc || "").toUpperCase(), region: region || "", lat: +lat, lon: +lon };
+    }).filter(v => v.name && isFinite(v.lat) && isFinite(v.lon));
+  }
+  const cleanField = v => String(v).replace(/[|;\r\n]/g, " ").trim();
+  const visitsCell = vs => vs.map(v => [cleanField(v.name), v.cc, cleanField(v.region), v.lat.toFixed(4), v.lon.toFixed(4)].join("|")).join("; ");
+  const csvField = v => /[",\r\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v;
   function findAirport(s) {
     if (!s) return null;
     s = s.trim();
@@ -1027,7 +1142,8 @@ button, .btn, .chip, a { -webkit-tap-highlight-color: transparent; touch-action:
     if (iFrom < 0 || iTo < 0) throw new Error(t("errCols"));
     const g = (r, n) => { const i = col(n); return i < 0 ? "" : (r[i] || "").trim(); };
     const flights = [], missing = new Map();
-    for (const r of rows.slice(1)) {
+    for (const [ri, r] of rows.entries()) {
+      if (!ri) continue;
       const from = findAirport(r[iFrom]), to = findAirport(r[iTo]);
       if (!from || !to) {
         for (const [raw, a] of [[r[iFrom], from], [r[iTo], to]]) if (!a && raw) missing.set(raw.trim(), (missing.get(raw.trim()) || 0) + 1);
@@ -1042,11 +1158,12 @@ button, .btn, .chip, a { -webkit-tap-highlight-color: transparent; touch-action:
         airline: AIRLINE_NAMES[alCode] || stripParen(g(r, "airline")), aircraft: stripParen(g(r, "aircraft")),
         alCode, alCC: airlineCountry(g(r, "airline"), alCode), acClass: aircraftClass(g(r, "aircraft")),
         reg: g(r, "registration"), hours: parseDur(g(r, "duration")),
-        km: d3.geoDistance([from.lon, from.lat], [to.lon, to.lat]) * R_EARTH
+        km: d3.geoDistance([from.lon, from.lat], [to.lon, to.lat]) * R_EARTH,
+        row: ri, visits: parseVisits(g(r, VISIT_COL))
       });
     }
     flights.sort((a, b) => a.date.localeCompare(b.date));
-    return { flights, missing };
+    return { flights, missing, rows };
   }
 
   // ---------- state ----------
@@ -1413,7 +1530,7 @@ button, .btn, .chip, a { -webkit-tap-highlight-color: transparent; touch-action:
     w.hidden = false;
     w.innerHTML = t("warnMissing", list, S.missing.size > 8);
   }
-  function renderAll() { renderYears(); renderStats(); draw(); renderWarn(); if (!$("yearsView").hidden) renderYearsView(); }
+  function renderAll() { renderYears(); renderStats(); draw(); renderWarn(); if (!$("yearsView").hidden) renderYearsView(); if (!$("fpView").hidden) renderFootprints(); }
 
   // ---------- interactions ----------
   function selectRoute(key) {
@@ -1883,12 +2000,14 @@ button, .btn, .chip, a { -webkit-tap-highlight-color: transparent; touch-action:
   $("yvTable").addEventListener("click", e => { const tr = e.target.closest("tr[data-year]"); if (tr) goYear(tr.dataset.year); });
   $("yvTable").addEventListener("keydown", e => { const tr = e.target.closest("tr[data-year]"); if (tr && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); goYear(tr.dataset.year); } });
   let yvFromMap = false;
+  const SUB_VIEWS = ["#years", "#footprints"];
   function route() {
-    const on = location.hash === "#years";
+    const h = location.hash, yv = h === "#years", fp = h === "#footprints", on = yv || fp;
     document.querySelector(".main").hidden = on;
-    $("yearsView").hidden = !on;
+    $("yearsView").hidden = !yv;
+    $("fpView").hidden = !fp;
     $("play").disabled = on;
-    if (on) { stopPlay(false); renderYearsView(); window.scrollTo(0, 0); }
+    if (on) { stopPlay(false); if (yv) renderYearsView(); else openFootprints(); window.scrollTo(0, 0); }
     else { setSize(); draw(); }
   }
   function closeYears() {
@@ -1896,10 +2015,265 @@ button, .btn, .chip, a { -webkit-tap-highlight-color: transparent; touch-action:
     else { history.replaceState(null, "", location.pathname + location.search); route(); }
   }
   $("yearsLink").addEventListener("click", () => { yvFromMap = true; });
+  $("fpLink").addEventListener("click", () => { yvFromMap = true; });
   $("yvBack").onclick = closeYears;
-  window.addEventListener("hashchange", () => { if (location.hash !== "#years") yvFromMap = false; route(); });
+  $("fpBack").onclick = closeYears;
+  window.addEventListener("hashchange", () => { if (!SUB_VIEWS.includes(location.hash)) yvFromMap = false; route(); });
   let yvResize = null;
-  window.addEventListener("resize", () => { if ($("yearsView").hidden) return; clearTimeout(yvResize); yvResize = setTimeout(renderYearsView, 150); });
+  window.addEventListener("resize", () => {
+    clearTimeout(yvResize);
+    if (!$("yearsView").hidden) yvResize = setTimeout(renderYearsView, 150);
+    else if (!$("fpView").hidden) yvResize = setTimeout(drawFpMap, 150);
+  });
+
+  // ---------- footprints (#footprints): cities, states/provinces and countries, from airports and places visited on the ground ----------
+  let PLACES = null, placesLoading = null;
+  const norm = x => (x || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+  function loadPlaces() {
+    if (PLACES) return Promise.resolve(PLACES);
+    if (!placesLoading) placesLoading = new Promise((ok, fail) => {
+      const sc = document.createElement("script");   // a script tag (not fetch) so it also works from a file:// page
+      sc.src = "places.js"; sc.async = true;
+      sc.onload = () => {
+        PLACES = (window.PLACES_RAW || "").split("\n").filter(Boolean).map(line => {
+          const [name, ascii, ja, cc, region, lat, lon, pop] = line.split("|");
+          return { name, ja, cc, region, lat: +lat, lon: +lon, pop: +pop, key: norm(name + " " + (ascii || "")) };
+        });
+        delete window.PLACES_RAW; ok(PLACES);
+      };
+      sc.onerror = () => { placesLoading = null; fail(new Error("places")); };
+      document.head.appendChild(sc);
+    });
+    return placesLoading;
+  }
+  const kmBetween = (a, b) => d3.geoDistance([a.lon, a.lat], [b.lon, b.lat]) * R_EARTH;
+  // the CSV keeps the English name only: the Japanese one is looked up again from the city list
+  let jaByName = null;
+  function jaOf(p) {
+    if (p.ja) return p.ja;
+    if (!PLACES) return "";
+    if (!jaByName) { jaByName = new Map(); for (const q of PLACES) { const k = norm(q.name) + "|" + q.cc; if (q.ja && !jaByName.has(k)) jaByName.set(k, q.ja); } }
+    return jaByName.get(norm(p.name) + "|" + p.cc) || "";
+  }
+  const placeName = p => (LANG === "ja" && jaOf(p)) || p.name;
+  // the city an airport serves, among towns within 50 km: first one named in the airport's own city field (DXB "Dubai" → Dubai,
+  // not Sharjah next door); otherwise big and close wins, population ÷ distance^1.5 (AMS in Haarlemmermeer → Amsterdam)
+  const apCityCache = new Map();
+  function airportCity(ap) {
+    if (apCityCache.has(ap.code)) return apCityCache.get(ap.code);
+    let best = null, bestScore = 0, named = null;
+    const apWords = " " + norm(ap.city).replace(/[^a-z0-9]+/g, " ") + " ";
+    if (PLACES) for (const p of PLACES) {
+      if (Math.abs(p.lat - ap.lat) > 0.6) continue;
+      const d = kmBetween(p, ap);
+      if (d > 50) continue;
+      const score = p.pop / Math.pow(d + 5, 1.5);
+      if (score > bestScore) { best = p; bestScore = score; }
+      if (apWords.trim() && apWords.includes(" " + p.key.split(" ")[0] + " ") && apWords.includes(" " + norm(p.name).replace(/[^a-z0-9]+/g, " ").trim() + " ") && (!named || p.pop > named.pop)) named = p;
+    }
+    best = named || best;
+    const c = best ? { name: best.name, ja: best.ja, cc: best.cc, region: best.region, lat: best.lat, lon: best.lon }
+                   : { name: ap.city || ap.code, ja: "", cc: ap.cc, region: "", lat: ap.lat, lon: ap.lon };
+    apCityCache.set(ap.code, c); return c;
+  }
+  const cityKey = c => `${norm(c.name)}|${c.cc}|${norm(c.region)}`;
+  // the trip after each flight: where it landed, what was visited, and where the next flight leaves from
+  function fpTrips() {
+    const fl = S.flights;
+    return fl.map((f, i) => ({ f, next: fl[i + 1] || null, gap: !!fl[i + 1] && fl[i + 1].from.code !== f.to.code }));
+  }
+  function fpTally() {
+    const cities = new Map();   // key → { c, air, ground }
+    for (const f of S.flights) for (const ap of [f.from, f.to]) {
+      const c = airportCity(ap), k = cityKey(c);
+      cities.set(k, Object.assign(cities.get(k) || { c, ground: false }, { air: true }));
+    }
+    for (const f of S.flights) for (const v of f.visits) {
+      const k = cityKey(v);
+      if (!cities.has(k)) cities.set(k, { c: v, air: false, ground: true });
+      else cities.get(k).ground = true;
+    }
+    const list = [...cities.values()];
+    const regions = new Set(list.filter(x => x.c.region).map(x => x.c.cc + "|" + norm(x.c.region)));
+    const ccs = new Set(list.map(x => x.c.cc).filter(Boolean));
+    return { list, regions, ccs };
+  }
+  function openFootprints() {
+    $("fpFacts").innerHTML = `<p class="fp-note">${t("fpLoading")}</p>`;
+    loadPlaces().then(renderFootprints, () => { $("fpFacts").innerHTML = `<p class="fp-note">${t("fpLoadErr")}</p>`; renderFootprints(); });
+  }
+  let fpOpen = -1, fpShowAll = false;
+  const FP_ICONS = {
+    city: '<svg viewBox="0 0 30 30"><rect x="4" y="13" width="7" height="13" rx="1" fill="var(--yv-green)" opacity=".7"/><rect x="12" y="5" width="8" height="21" rx="1" fill="var(--yv-blue)"/><rect x="21" y="10" width="6" height="16" rx="1" fill="var(--yv-green)" opacity=".7"/><path d="M14.5 9h3M14.5 13h3M14.5 17h3" stroke="var(--sheet)" stroke-width="1.4"/></svg>',
+    region: '<svg viewBox="0 0 30 30" fill="none" stroke-width="1.8" stroke-linejoin="round"><path d="M4 8l7-3 8 3 7-3v17l-7 3-8-3-7 3z" stroke="var(--yv-blue)"/><path d="M11 5v17M19 8v17" stroke="var(--yv-green)"/></svg>',
+    country: '<svg viewBox="0 0 30 30" fill="none" stroke-width="1.8" stroke-linecap="round"><path d="M7 26V4" stroke="var(--yv-blue)"/><path d="M7 5h15l-3 5 3 5H7" fill="var(--yv-green)" fill-opacity=".75" stroke="var(--yv-green)" stroke-linejoin="round"/></svg>',
+    ground: '<svg viewBox="0 0 30 30"><ellipse cx="10" cy="19" rx="3.6" ry="5" fill="var(--yv-green)"/><circle cx="7.4" cy="11.6" r="1.3" fill="var(--yv-green)"/><circle cx="10.2" cy="10.6" r="1.3" fill="var(--yv-green)"/><circle cx="12.9" cy="11.8" r="1.3" fill="var(--yv-green)"/><ellipse cx="20" cy="13" rx="3.6" ry="5" fill="var(--yv-blue)"/><circle cx="17.4" cy="5.6" r="1.3" fill="var(--yv-blue)"/><circle cx="20.2" cy="4.6" r="1.3" fill="var(--yv-blue)"/><circle cx="22.9" cy="5.8" r="1.3" fill="var(--yv-blue)"/></svg>'
+  };
+  function renderFootprints() {
+    if ($("fpView").hidden) return;
+    const { list, regions, ccs } = fpTally(), trips = fpTrips();
+    const gapsLeft = trips.filter(x => x.gap && !x.f.visits.length).length;
+    const ground = list.filter(x => x.ground && !x.air).length;
+    const tile = (icon, k, v, sub) => `<div class="yv-fact">${FP_ICONS[icon]}<div><span class="k">${k}</span><span class="v">${v}</span><span class="s">${sub}</span></div></div>`;
+    $("fpFacts").innerHTML =
+      tile("city", t("fpCities"), list.length, t("fpCitiesS", list.filter(x => x.air).length)) +
+      tile("region", t("fpRegions"), regions.size, t("fpRegionsS")) +
+      tile("country", t("fpCountries"), ccs.size, t("fpCountriesS")) +
+      tile("ground", t("fpGround"), ground, t("fpGroundS", gapsLeft));
+    renderFpPlaces(list);
+    renderFpTrips(trips);
+    drawFpMap();
+  }
+  function renderFpPlaces(list) {
+    const by = d3.group(list, x => x.c.cc);
+    const groups = [...by.entries()].sort((a, b) => b[1].length - a[1].length || regionName(a[0]).localeCompare(regionName(b[0])));
+    $("fpPlaces").innerHTML = `<h2>${t("fpPlaces")}</h2>` + groups.map(([cc, xs]) => {
+      const regs = new Set(xs.filter(x => x.c.region).map(x => norm(x.c.region)));
+      xs.sort((a, b) => (b.air - a.air) || placeName(a.c).localeCompare(placeName(b.c)));
+      return `<div class="fp-cc"><h3><span>${flagOf(cc)} ${esc(regionName(cc))}</span><small>${t("fpPlacesN", xs.length, regs.size)}</small></h3>
+        <div class="fp-chips">${xs.map(x => `<span class="fp-chip${x.air ? "" : " g"}" title="${esc(x.c.region || "")}">${esc(placeName(x.c))}</span>`).join("")}</div></div>`;
+    }).join("");
+  }
+  function renderFpTrips(trips) {
+    const onlyGaps = $("fpGapOnly").checked;
+    let items = trips.map((x, i) => ({ ...x, i })).reverse();
+    if (onlyGaps) items = items.filter(x => x.gap);
+    const LIMIT = 30, shown = fpShowAll ? items : items.slice(0, LIMIT);
+    $("fpTrips").innerHTML = (shown.length ? shown.map(({ f, next, gap, i }) => {
+      const city = airportCity(f.to);
+      return `<div class="fp-trip${gap && !f.visits.length ? " is-gap" : ""}" data-i="${i}">
+        <div class="when"><span class="d">${f.date}${f.no ? " · " + esc(f.no) : ""}</span><span><span class="code">${f.from.code} → ${f.to.code}</span>　${esc(placeName(city))}</span></div>
+        ${gap ? `<div class="gap">${t("fpGap", f.to.code, next.from.code)}</div>` : ""}
+        <div class="fp-chips">${f.visits.map((v, j) => `<span class="fp-chip g">${esc(placeName(v))} <small>${flagOf(v.cc)}</small><button type="button" class="x" data-rm="${j}" aria-label="${esc(t("fpRemove", placeName(v)))}">✕</button></span>`).join("")}
+          <button type="button" class="add" data-add="${i}">${t("fpAdd")}</button></div>
+        ${fpOpen === i ? `<div class="fp-search"><input type="search" id="fpQ" placeholder="${esc(t("fpSearch"))}" autocomplete="off" enterkeyhint="search"><span class="hint" id="fpHint"></span><ul id="fpRes"></ul></div>` : ""}
+      </div>`;
+    }).join("") : `<p class="fp-note">${t("fpEmpty")}</p>`) +
+      (!fpShowAll && items.length > LIMIT ? `<button type="button" class="softbtn" id="fpMoreBtn">${t("fpMore", items.length - LIMIT)}</button>` : "");
+    if (fpOpen >= 0 && $("fpQ")) { $("fpQ").focus({ preventScroll: true }); searchPlaces(""); }
+  }
+  function searchPlaces(q) {
+    const res = $("fpRes"); if (!res) return;
+    const trip = S.flights[fpOpen];
+    if (!PLACES) { $("fpHint").textContent = t("fpLoadErr"); return; }
+    const nq = norm(q.trim());
+    let hits;
+    if (!nq) {   // nothing typed yet: the bigger towns around the airport just landed at
+      hits = PLACES.filter(p => Math.abs(p.lat - trip.to.lat) < 1.5 && kmBetween(p, trip.to) < 150)
+        .map(p => [p, p.pop / (kmBetween(p, trip.to) + 15)]).sort((a, b) => b[1] - a[1]).slice(0, 8).map(x => x[0]);
+      $("fpHint").textContent = t("fpNearby", trip.to.code);
+    } else {
+      // exact name first, then names starting with it, then a later word; bigger and nearer to the airport first within each
+      const jq = q.trim(), scored = [];
+      for (const p of PLACES) {
+        const nm = norm(p.name);
+        const tier = nm === nq || p.ja === jq ? 3 : p.key.startsWith(nq) || (p.ja && p.ja.startsWith(jq)) ? 2 : p.key.includes(" " + nq) ? 1 : 0;
+        if (tier) scored.push([p, tier * 100 + Math.log10(p.pop + 1) * 4 - Math.min(40, kmBetween(p, trip.to) / 250)]);
+      }
+      hits = scored.sort((a, b) => b[1] - a[1]).slice(0, 8).map(x => x[0]);
+      $("fpHint").textContent = hits.length ? "" : t("fpNoMatch");
+    }
+    res.innerHTML = hits.map((p, k) => `<li><button type="button" data-pick="${k}">${flagOf(p.cc)} <span>${esc(placeName(p))}</span><small>${esc([p.region, regionName(p.cc)].filter(Boolean).join(", "))}</small></button></li>`).join("");
+    res._hits = hits;
+  }
+  function saveVisits() {
+    // rewrite the CSV: the original columns untouched, plus the Visited column
+    const rows = S.rows.map(r => r.slice());
+    const head = rows[0].map(h => h.trim().toLowerCase());
+    let vi = head.indexOf(VISIT_COL);
+    if (vi < 0) { vi = rows[0].length; rows[0].push("Visited"); }
+    for (const f of S.flights) rows[f.row][vi] = visitsCell(f.visits);
+    for (const r of rows) while (r.length < rows[0].length) r.push("");
+    S.rows = rows;
+    const text = rows.map(r => r.map(v => csvField(v ?? "")).join(",")).join("\n") + "\n";
+    try { localStorage.setItem(STORE_KEY, text); } catch {}
+    if (!S.mine) { S.mine = true; $("csv").textContent = t("reset"); }
+    return text;
+  }
+  $("fpTrips").addEventListener("click", e => {
+    const add = e.target.closest("[data-add]"), rm = e.target.closest("[data-rm]"), pick = e.target.closest("[data-pick]");
+    if (e.target.closest("#fpMoreBtn")) { fpShowAll = true; renderFootprints(); return; }
+    if (add) { const i = +add.dataset.add; fpOpen = fpOpen === i ? -1 : i; renderFpTrips(fpTrips()); return; }
+    if (rm) { const i = +rm.closest(".fp-trip").dataset.i; S.flights[i].visits.splice(+rm.dataset.rm, 1); saveVisits(); renderFootprints(); return; }
+    if (pick) {
+      const p = $("fpRes")._hits[+pick.dataset.pick], f = S.flights[fpOpen];
+      if (!f.visits.some(v => cityKey(v) === cityKey(p))) f.visits.push({ name: p.name, ja: p.ja, cc: p.cc, region: p.region, lat: p.lat, lon: p.lon });
+      saveVisits(); renderFootprints();
+      const q = $("fpQ"); if (q) q.focus({ preventScroll: true });
+    }
+  });
+  $("fpTrips").addEventListener("input", e => { if (e.target.id === "fpQ") searchPlaces(e.target.value); });
+  $("fpTrips").addEventListener("keydown", e => { if (e.target.id === "fpQ" && e.key === "Escape") { fpOpen = -1; renderFpTrips(fpTrips()); } });
+  $("fpGapOnly").addEventListener("change", () => { fpShowAll = false; renderFpTrips(fpTrips()); });
+  $("fpExport").onclick = () => {
+    const text = saveVisits();
+    const blob = new Blob(["\ufeff" + text], { type: "text/csv;charset=utf-8" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob); a.download = `flights-with-places-${new Date().toISOString().slice(0, 10)}.csv`;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+  };
+  // the map: visited countries shaded, airport cities in blue, places reached overland in green, overland legs dashed
+  function drawFpMap() {
+    if ($("fpView").hidden) return;
+    const box = $("fpMapBox"), W = box.clientWidth, H = Math.round(Math.min(560, Math.max(300, W * 0.55)));
+    const s = d3.select("#fpMap").attr("viewBox", `0 0 ${W} ${H}`).attr("height", H);
+    s.selectAll("*").remove();
+    const { list, ccs } = fpTally(), trips = fpTrips();
+    const pts = list.map(x => [x.c.lon, x.c.lat]);
+    if (!pts.length) return;
+    const proj = d3.geoNaturalEarth1();
+    const mp = { type: "MultiPoint", coordinates: pts };
+    proj.fitExtent([[40, 30], [W - 40, H - 46]], mp);
+    if (proj.scale() > W * 3) proj.scale(W * 3).center(d3.geoCentroid(mp));   // one city alone: don't zoom to street level
+    if (proj.scale() > W * 3) proj.scale(W * 3);
+    const path = d3.geoPath(proj);
+    const nums = new Set([...ccs].map(cc => window.CC_NUM[cc]).filter(Boolean));
+    s.append("rect").attr("class", "sea").attr("width", W).attr("height", H);
+    // everything below pans and zooms together: wheel or drag with a mouse, two fingers on a phone (one finger still scrolls the page)
+    const root = s.append("g");
+    root.append("g").selectAll("path").data(WORLD.fine.countries).join("path")
+      .attr("class", d => "land" + (nums.has(d.id) ? " on" : "")).attr("d", path);
+    const line = d3.line().curve(d3.curveCatmullRom.alpha(0.5));
+    const xy = o => proj([o.lon, o.lat]);
+    for (const { f, next, gap } of trips) {
+      if (f.visits.length) {
+        const chain = [f.to, ...f.visits, ...(next ? [next.from] : [])].map(xy);
+        root.append("path").attr("class", "ground").attr("d", line(chain));
+      } else if (gap) root.append("path").attr("class", "maybe").attr("d", line([xy(f.to), xy(next.from)]));
+    }
+    const dots = list.slice().sort((a, b) => a.air - b.air);
+    const circles = root.append("g").selectAll("circle").data(dots).join("circle")
+      .attr("class", d => d.air ? "c-air" : "c-ground").attr("r", d => d.air ? 4.5 : 4).attr("vector-effect", "non-scaling-stroke")
+      .attr("cx", d => xy(d.c)[0]).attr("cy", d => xy(d.c)[1])
+    circles.append("title").text(d => `${placeName(d.c)} · ${[d.c.region, regionName(d.c.cc)].filter(Boolean).join(", ")}`);
+    // labels: as many as fit without overlapping at the current zoom, airport cities first
+    const lab = s.append("g");
+    const order = dots.slice().sort((a, b) => b.air - a.air);
+    function labels(tf) {
+      lab.selectAll("*").remove();
+      const taken = [];
+      for (const d of order) {
+        const [x, y] = tf.apply(xy(d.c)), name = placeName(d.c), w = name.length * (LANG === "ja" ? 11 : 6.2) + 4;
+        if (x < 0 || y < 0 || y > H) continue;
+        const r = { x0: x + 6, x1: x + 6 + w, y0: y - 7, y1: y + 7 };
+        if (r.x1 > W - 4 || taken.some(o => r.x0 < o.x1 && r.x1 > o.x0 && r.y0 < o.y1 && r.y1 > o.y0)) continue;
+        taken.push(r);
+        lab.append("text").attr("class", "lab").attr("x", x + 7).attr("y", y).attr("dy", "0.35em").text(name);
+      }
+    }
+    labels(d3.zoomIdentity);
+    const zoom = d3.zoom().scaleExtent([1, 40]).translateExtent([[0, 0], [W, H]])
+      .filter(e => e.type === "touchstart" ? e.touches.length >= 2 : (!e.ctrlKey || e.type === "wheel") && !e.button)
+      .on("zoom", e => {
+        root.attr("transform", e.transform);
+        // the group is scaled by k: divide it back out so dots grow only a little (up to 1.6×) on screen
+        circles.attr("r", d => (d.air ? 4.5 : 4) * Math.min(1.6, Math.pow(e.transform.k, 0.25)) / e.transform.k);
+        labels(e.transform);
+      });
+    s.call(zoom).on("dblclick.zoom", null);
+    s.on("dblclick", e => { const [px, py] = d3.pointer(e); s.transition().duration(450).call(zoom.scaleBy, 2.5, [px, py]); });
+  }
 
   // trivia: a random one on each visit; "another one" never repeats the current one
   let triviaIdx = -1;
@@ -1923,10 +2297,10 @@ button, .btn, .chip, a { -webkit-tap-highlight-color: transparent; touch-action:
 
   // loading
   function load(text, mine) {
-    const { flights, missing } = toFlights(text);
+    const { flights, missing, rows } = toFlights(text);
     if (!flights.length) throw new Error(t("errNone"));
     stopPlay(false);
-    Object.assign(S, { flights, missing, mine, year: "all", sel: null, selRoute: null });
+    Object.assign(S, { flights, missing, mine, rows, year: "all", sel: null, selRoute: null });
     $("csv").textContent = mine ? t("reset") : t("load");
     fit(); setSize(); renderAll();
   }
@@ -2022,6 +2396,6 @@ button, .btn, .chip, a { -webkit-tap-highlight-color: transparent; touch-action:
   let saved = null;
   try { saved = localStorage.getItem(STORE_KEY); } catch {}
   try { load(saved || SAMPLE, !!saved); } catch { load(SAMPLE, false); }
-  if (location.hash === "#years") route();   // opened (or reloaded) straight on the year page
+  if (SUB_VIEWS.includes(location.hash)) route();   // opened (or reloaded) straight on a sub page
 })();
 </script>

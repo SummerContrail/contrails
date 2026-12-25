@@ -26,6 +26,7 @@ myFlightradar24 の書き出しCSVを読み込み、これまでの搭乗区間�
 | 年の選択 | 年ごとに絞り込み。右に搭乗回数の色見本 |
 | 集計 | 便数・総距離・地球何周分・搭乗時間・空港数・国数・最長区間。下の「年ごとに比べる →」で比較ページへ |
 | 年ごとの比較（`#years`） | 上部に「地球○周・月まで○%・空の上で○日・いちばん飛んだ年」。グラフは緑→青のグラデーションで、フライト数は飛行機アイコンの積み上げ、飛行距離は飛行機雲、国・地域は国旗の積み上げ、飛行時間と空港は棒。触れると前年比と換算（地球○周分・映画○本分）。下に一覧表。棒や行を押すとその年の地図へ。同じページ内の画面切り替えなので、読み込んだCSVがそのまま使われる |
+| 足あと（`#footprints`） | 都市・州・県・国の数と地図。空港は近くの街に置き換えて数え（例：DXB→ドバイ）、便ごとに「＋ 行った街」で地上で訪ねた街を追加できる。着いた空港と次の便の出発空港が違う便は「陸路の候補」として表示。地図は拡大・移動でき、地上の移動を緑の点線で描く。「行き先入りのCSVを書き出す」で、元のCSVに `Visited` 列を足して保存（次回読み込めば復元） |
 | ランキング | 区間／空港（国旗つき）／航空会社（国旗つき）／機種／国・地域 |
 | 豆知識 | フライトの豆知識をランダムに表示。「ほかの豆知識」で切り替え |
 | 再生 | 搭乗順に機体が飛ぶ。再生中に押すと一時停止し、もう一度押すと続きから |
@@ -37,11 +38,13 @@ myFlightradar24 の書き出しCSVを読み込み、これまでの搭乗区間�
 ```
 flight-atlas/
 ├── index.html                    完成版（データ埋め込み済み）。生成物なので git には入れない
+├── places.js                     足あと用の都市データ（約1.8MB、足あと画面を開いたときだけ読み込む）。生成物なので git には入れない
 ├── assets/                       タブとホーム画面のアイコン（favicon.svg ほか）と manifest.webmanifest
 ├── src/
 │   └── template.html             ページ本体（HTML/CSS/JS）。データ部分は /*DATA*/ のプレースホルダー
 ├── tools/
 │   ├── build_data.py             素材データを work/data.js にまとめるスクリプト
+│   ├── build_places.py           GeoNames の都市データを work/places.js にまとめるスクリプト（足あと用）
 │   └── build_page.py             テンプレートに data.js を差し込んで index.html を作るスクリプト
 ├── work/                         素材データと data.js（git には入れない）
 ├── data/                         自分の搭乗記録CSV（git には入れない）
@@ -60,8 +63,9 @@ flight-atlas/
    - Natural Earth の `populated_places`：人口50万人以上の都市の位置と人口（約1,000都市。夜の灯り用）
    - world-atlas の `countries-110m.json` と `countries-50m.json`：国境（Natural Earth由来）。地図を動かしている間は軽い110m、止まると精細な50mで描きます
    - pycountry：ISOの2文字国コード → 3桁の数字コードの対応表（訪れた国を塗るため）
+   `tools/build_places.py` は GeoNames の `cities15000.txt`（人口1.5万人以上の約3.4万都市）と `admin1CodesASCII.txt`（州・県名）から `work/places.js` を作ります。日本語名は別名の中から仮名・漢字のものを選びます。
 2. **ページ生成**
-   `tools/build_page.py` がテンプレートの `/*DATA*/` を `data.js` の中身で置き換え、`index.html` を出力します。
+   `tools/build_page.py` がテンプレートの `/*DATA*/` を `data.js` の中身で置き換え、`index.html` を出力します。`work/places.js` があれば `index.html` の隣にコピーします。
 3. **ブラウザ側（JavaScript）**
    - CSVを解析し、`From` / `To` 列の `(HND/RJTT)` のような括弧内コードから空港を特定
    - d3 の地図投影（Orthographic）で国境と大圏ルートを描画。距離は大圏距離 × 地球半径 6,371 km
@@ -69,6 +73,7 @@ flight-atlas/
    - ルートの色は搭乗回数に応じて青緑→マゼンタ（対数目盛り）
    - 再生中は区間の長さに合わせて自動で拡大し、カメラが機体を追いかける。着陸すると到着国の国旗を表示
    - 読み込んだCSV・言語・テーマ・再生速度は localStorage に保存し、次回開いたときに復元
+   - 足あとで追加した街は CSV の `Visited` 列（`都市|国|州・県|緯度|経度` を `;` 区切り）に書き、CSVごと localStorage に保存
 
 ## 公開（GitHub Pages）
 
@@ -93,8 +98,11 @@ curl -L -o work/data/airlines.dat https://raw.githubusercontent.com/jpatokal/ope
 curl -L -o work/data/populated_places.geojson https://raw.githubusercontent.com/nvkelso/natural-earth-vector/master/geojson/ne_10m_populated_places_simple.geojson
 curl -L -o work/dl/package/countries-110m.json https://cdn.jsdelivr.net/npm/world-atlas@2.0.2/countries-110m.json
 curl -L -o work/dl/package/countries-50m.json https://cdn.jsdelivr.net/npm/world-atlas@2.0.2/countries-50m.json
+curl -L -o work/data/cities15000.zip https://download.geonames.org/export/dump/cities15000.zip && unzip -o work/data/cities15000.zip -d work/data
+curl -L -o work/data/admin1CodesASCII.txt https://download.geonames.org/export/dump/admin1CodesASCII.txt
 
 .venv/bin/python tools/build_data.py work   # → work/data.js
+.venv/bin/python tools/build_places.py work # → work/places.js
 python3 tools/build_page.py work/data.js    # → index.html
 ```
 
@@ -123,3 +131,4 @@ python3 tools/build_page.py work/data.js    # → index.html
 - 空港：OurAirports（パブリックドメイン）
 - 国境・都市の人口：Natural Earth（パブリックドメイン）／ world-atlas（ISC License）
 - 航空会社の国：OpenFlights `airlines.dat`（Open Database License）
+- 足あとの都市・州・県：GeoNames `cities15000` / `admin1CodesASCII`（CC BY 4.0）

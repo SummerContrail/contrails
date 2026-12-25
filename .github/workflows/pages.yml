@@ -35,13 +35,16 @@ jobs:
           curl -fsSL -o work/data/populated_places.geojson https://raw.githubusercontent.com/nvkelso/natural-earth-vector/master/geojson/ne_10m_populated_places_simple.geojson
           curl -fsSL -o work/dl/package/countries-110m.json https://cdn.jsdelivr.net/npm/world-atlas@2.0.2/countries-110m.json
           curl -fsSL -o work/dl/package/countries-50m.json https://cdn.jsdelivr.net/npm/world-atlas@2.0.2/countries-50m.json
+          curl -fsSL -o work/data/cities15000.zip https://download.geonames.org/export/dump/cities15000.zip
+          unzip -o -q work/data/cities15000.zip -d work/data
+          curl -fsSL -o work/data/admin1CodesASCII.txt https://download.geonames.org/export/dump/admin1CodesASCII.txt
 
       - name: Build page
         run: |
           python tools/build_data.py work
           python tools/build_page.py work/data.js
           mkdir -p _site
-          cp index.html _site/
+          cp index.html places.js _site/
           cp -R assets _site/
 
       - uses: actions/configure-pages@v5
