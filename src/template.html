@@ -1320,7 +1320,8 @@ button, .btn, .chip, a { -webkit-tap-highlight-color: transparent; touch-action:
   function draw() {
     const f = visible();
     const { routes, aps } = aggregate(f);
-    const visitedCC = new Set(aps.map(a => a.ap.cc));
+    // countries reached by air, plus those visited on the ground after a flight (the Visited column / footprints)
+    const visitedCC = new Set([...aps.map(a => a.ap.cc), ...f.flatMap(x => x.visits.map(v => v.cc))].filter(Boolean));
     const visitedNum = new Set([...visitedCC].map(cc => window.CC_NUM[cc]).filter(Boolean));
     const newest = S.play && f.length ? f[f.length - 1] : null;
 
@@ -1434,7 +1435,7 @@ button, .btn, .chip, a { -webkit-tap-highlight-color: transparent; touch-action:
     const { routes, aps } = aggregate(f);
     const km = d3.sum(f, x => x.km);
     const hrs = d3.sum(f, x => x.hours || 0);
-    const cc = new Set(aps.map(a => a.ap.cc));
+    const cc = new Set([...aps.map(a => a.ap.cc), ...f.flatMap(x => x.visits.map(v => v.cc))].filter(Boolean));
     $("tallyTitle").textContent = S.year === "all" ? t("tallyAll") : t("tallyYear", S.year === "?" ? t("unknown") : S.year);
     $("tally").innerHTML = `
       <div><span class="v">${f.length}<small>${t("uFlights")}</small></span><span class="k">${t("kFlights")}</span></div>
