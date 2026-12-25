@@ -579,16 +579,44 @@ button, .btn, .chip, a { -webkit-tap-highlight-color: transparent; touch-action:
 .yv-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
 @media (max-width: 760px) { .yv-grid { grid-template-columns: minmax(0, 1fr); } }
 .yv-card { position: relative; }
-.yv-card:last-child:nth-child(odd) { grid-column: 1 / -1; }
+.yv-card.wide { grid-column: 1 / -1; }
 .yv-card .head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; margin-bottom: 4px; }
 .yv-card .head h2 { margin: 0; }
 .yv-card .best { font-size: 12px; color: var(--ink-soft); }
 .yv-card .best b { font: 400 15px var(--font-num); color: var(--ink); font-variant-numeric: tabular-nums; }
 .yv-card svg { display: block; width: 100%; overflow: visible; }
-.yv-card .bar { fill: var(--route); }
+/* blue and green: ground (green) to sky (blue) up every bar */
+.yv { --yv-blue: #1d6fa8; --yv-green: #2e9460; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .yv { --yv-blue: #5cc8e6; --yv-green: #5fd08f; } }
+:root[data-theme="dark"] .yv { --yv-blue: #5cc8e6; --yv-green: #5fd08f; }
+.yv-card .g0 { stop-color: var(--yv-green); } .yv-card .g1 { stop-color: var(--yv-blue); }
 .yv-card .bar.zero { fill: none; }
+.yv-card .trail-g0 { stop-color: var(--yv-blue); stop-opacity: 0; } .yv-card .trail-g1 { stop-color: var(--yv-blue); stop-opacity: .9; }
+.yv-card .jet { fill: var(--yv-blue); }
+.yv-card .flag { font-size: 13px; }
+.yv-card .more { font: 400 10px var(--font-num); fill: var(--ink-soft); }
+.yv-card .col { transition: filter .15s, opacity .15s; }
+.yv-card svg:has(.hit:hover) .col:not(.hov) { opacity: .45; }
+.yv-card .head .unit { font-size: 11px; color: var(--ink-soft); margin-left: 6px; }
+/* bars grow from the baseline and the little planes pop up, column by column */
+.yv-card .rise { transform-box: fill-box; transform-origin: 50% 100%; animation: yv-rise .7s cubic-bezier(.2, .8, .2, 1) both; animation-delay: calc(var(--i, 0) * 70ms); }
+.yv-card .pop { animation: yv-pop .35s ease-out both; animation-delay: calc(var(--i, 0) * 70ms + var(--j, 0) * 28ms); }
+@keyframes yv-rise { from { transform: scaleY(0); } }
+@keyframes yv-pop { from { opacity: 0; transform: translateY(8px); } }
+@media (prefers-reduced-motion: reduce) { .yv-card .rise, .yv-card .pop { animation: none; } }
+.yv-facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; }
+@media (max-width: 640px) {
+  .yv-facts { grid-template-columns: 1fr 1fr; gap: 8px; }
+  .yv-facts .yv-fact { flex-direction: column; align-items: flex-start; gap: 6px; padding: 10px 12px; }
+  .yv-facts .yv-fact svg { width: 24px; height: 24px; }
+}
+.yv-fact { display: flex; gap: 12px; align-items: center; background: var(--sheet); border: 1px solid var(--rule); border-radius: 10px; padding: 12px 14px; }
+.yv-fact svg { width: 30px; height: 30px; flex: none; }
+.yv-fact .k { font-size: 12px; color: var(--ink-soft); display: block; }
+.yv-fact .v { font: 400 22px/1.2 var(--font-num); font-variant-numeric: tabular-nums; }
+.yv-fact .v small { font-family: var(--font-body); font-size: 12px; color: var(--ink-soft); margin-left: 3px; }
+.yv-fact .s { font-size: 11px; color: var(--ink-soft); display: block; }
 .yv-card .hit { fill: transparent; cursor: pointer; }
-.yv-card .hit:hover + .bar, .yv-card .hit.on + .bar { fill: var(--hl); }
 .yv-card .grid line { stroke: var(--rule); stroke-width: 1; }
 .yv-card .grid text, .yv-card .xlab { font: 400 10.5px var(--font-num); fill: var(--ink-soft); font-variant-numeric: tabular-nums; }
 .yv-card .vlab { font: 400 11px var(--font-num); fill: var(--ink); font-variant-numeric: tabular-nums; }
@@ -725,6 +753,7 @@ button, .btn, .chip, a { -webkit-tap-highlight-color: transparent; touch-action:
       <h1 data-i18n="yearsTitle">年ごとの比較</h1>
       <span class="sum" id="yvSum"></span>
     </div>
+    <div class="yv-facts" id="yvFacts"></div>
     <div class="yv-grid" id="yvGrid"></div>
     <p class="yv-hint" id="yvHint"></p>
     <div class="panel">
@@ -812,7 +841,10 @@ button, .btn, .chip, a { -webkit-tap-highlight-color: transparent; touch-action:
       yearsLink: "年ごとに比べる", yearsTitle: "年ごとの比較", back: "地図に戻る",
       yFlights: "フライト数", yKm: "飛行距離", yHours: "飛行時間", yAirports: "訪れた空港", yCountries: "国・地域", yTable: "一覧",
       yYear: "年", yLongest: "最長区間", yBest: "最多", ySum: (a, b, n) => `${a}–${b}年 · ${n}年間`,
-      yHint: "棒グラフや表の行を押すと、その年の地図に移ります。", yNone: "日付の入ったフライトがありません。",
+      yHint: "グラフや表の行を押すと、その年の地図に移ります。",
+      yVsPrev: d => `前年比 ${d}`, yLapsOf: n => `地球${n}周分`, yMovies: n => `映画${n}本分`, yPerIcon: u => `✈ 1機 = ${u}便`,
+      fEarth: "地球を", fEarthV: "周", fEarthS: km => `総距離 ${km} km`, fMoon: "月まで", fMoonPct: p => `${p}<small>%</small>`, fMoonX: n => `${n}<small>回分</small>`, fMoonS: "38.4万 km を1回として",
+      fAir: "空の上で", fAirV: "日", fAirS: h => `合計 ${h} 時間`, fTop: "いちばん飛んだ年", fTopS: n => `${n}便`, yNone: "日付の入ったフライトがありません。",
       yUnknown: n => `日付のない${n}便は含めていません。`, yYearOf: y => `${y}年`, yUnits: { flights: "便", km: "km", hours: "時間", airports: "か所", countries: "" },
       selTitle: "選択中の空港", selRouteTitle: "選択中の区間", timesFlown: n => `${n}回搭乗`, moves: n => `発着 ${n}回`, clearSel: "選択を解除",
       speedGroup: "再生速度", speed1: "等速", speed2: "2倍速", speed3: "3倍速", themeGroup: "表示テーマ", tAuto: "自動", tLight: "ライト", tDark: "ダーク",
@@ -846,7 +878,10 @@ button, .btn, .chip, a { -webkit-tap-highlight-color: transparent; touch-action:
       yearsLink: "Compare years", yearsTitle: "Year by year", back: "Back to map",
       yFlights: "Flights", yKm: "Distance", yHours: "Flight time", yAirports: "Airports visited", yCountries: "Countries & regions", yTable: "Table",
       yYear: "Year", yLongest: "Longest leg", yBest: "Peak", ySum: (a, b, n) => `${a}–${b} · ${n} years`,
-      yHint: "Tap a bar or a table row to see that year on the map.", yNone: "No flights with a date.",
+      yHint: "Tap a chart column or a table row to see that year on the map.",
+      yVsPrev: d => `${d} vs last year`, yLapsOf: n => `${n}× around Earth`, yMovies: n => `${n} movies’ worth`, yPerIcon: u => `✈ = ${u} flights`,
+      fEarth: "Around Earth", fEarthV: "×", fEarthS: km => `${km} km in total`, fMoon: "To the Moon", fMoonPct: p => `${p}<small>%</small>`, fMoonX: n => `${n}<small>×</small>`, fMoonS: "one trip = 384,400 km",
+      fAir: "Up in the air", fAirV: "days", fAirS: h => `${h} hours in total`, fTop: "Busiest year", fTopS: n => `${n} flights`, yNone: "No flights with a date.",
       yUnknown: n => `${n} flights without a date are left out.`, yYearOf: y => `${y}`, yUnits: { flights: "", km: "km", hours: "h", airports: "", countries: "" },
       selTitle: "Selected airport", selRouteTitle: "Selected route", timesFlown: n => `flown ${n}×`, moves: n => `${n} departures & arrivals`, clearSel: "Clear selection",
       speedGroup: "Playback speed", speed1: "Normal speed", speed2: "2× speed", speed3: "3× speed", themeGroup: "Theme", tAuto: "Auto", tLight: "Light", tDark: "Dark",
@@ -1696,7 +1731,7 @@ button, .btn, .chip, a { -webkit-tap-highlight-color: transparent; touch-action:
       const aps = new Set(), cc = new Set();
       for (const x of f) for (const a of [x.from, x.to]) { aps.add(a.code); cc.add(a.cc); }
       rows.push({ year: String(y), flights: f.length, km: d3.sum(f, x => x.km), hours: d3.sum(f, x => x.hours || 0),
-                  airports: aps.size, countries: cc.size, longest: f.reduce((m, x) => (!m || x.km > m.km ? x : m), null) });
+                  airports: aps.size, countries: cc.size, ccs: countBy(f.flatMap(x => [x.from, x.to]), a => a.cc).map(([c]) => c), longest: f.reduce((m, x) => (!m || x.km > m.km ? x : m), null) });
     }
     return rows;
   }
@@ -1714,52 +1749,132 @@ button, .btn, .chip, a { -webkit-tap-highlight-color: transparent; touch-action:
     const r = Math.min(4, w / 2, h);
     return `M${x},${y + h}V${y + r}Q${x},${y} ${x + r},${y}H${x + w - r}Q${x + w},${y} ${x + w},${y + r}V${y + h}Z`;
   }
+  // a small airliner, nose up, centred on 0,0 in a 12×12 box
+  const JET = "M0,-6 C.8,-6 1,-4.6 1,-3.4 V-1.2 L5.6,1.6 V2.8 L1,1.5 V4 L2.4,5.2 V6 L0,5.3 L-2.4,6 V5.2 L-1,4 V1.5 L-5.6,2.8 V1.6 L-1,-1.2 V-3.4 C-1,-4.6 -.8,-6 0,-6 Z";
+  const FACT_ICONS = {
+    earth: '<svg viewBox="0 0 30 30" fill="none" stroke-width="1.6"><circle cx="15" cy="15" r="11" stroke="var(--yv-blue)"/><ellipse cx="15" cy="15" rx="4.5" ry="11" stroke="var(--yv-blue)" opacity=".6"/><path d="M4 15h22" stroke="var(--yv-blue)" opacity=".6"/><path d="M6 20 Q14 2 25 11" stroke="var(--yv-green)" stroke-width="2" stroke-linecap="round"/></svg>',
+    moon: '<svg viewBox="0 0 30 30"><path d="M19 4a11 11 0 1 0 7 17 9 9 0 0 1-7-17z" fill="var(--yv-blue)" opacity=".85"/><circle cx="6" cy="7" r="1" fill="var(--yv-green)"/><circle cx="25" cy="5" r=".8" fill="var(--yv-green)"/></svg>',
+    air: '<svg viewBox="0 0 30 30" fill="none" stroke-width="1.6" stroke-linecap="round"><circle cx="15" cy="15" r="11" stroke="var(--yv-blue)"/><path d="M15 8v7l5 3" stroke="var(--yv-green)" stroke-width="2"/></svg>',
+    top: '<svg viewBox="0 0 30 30"><rect x="4" y="17" width="5" height="9" rx="1.5" fill="var(--yv-green)" opacity=".6"/><rect x="12.5" y="6" width="5" height="20" rx="1.5" fill="var(--yv-blue)"/><rect x="21" y="12" width="5" height="14" rx="1.5" fill="var(--yv-green)" opacity=".6"/></svg>'
+  };
+  function renderFacts(rows) {
+    const all = S.flights, km = d3.sum(all, x => x.km), hrs = d3.sum(all, x => x.hours || 0);
+    const moon = km / 384400, top = rows.reduce((a, b) => (b.flights > a.flights ? b : a));
+    const tile = (icon, k, v, sub) => `<div class="yv-fact">${FACT_ICONS[icon]}<div><span class="k">${k}</span><span class="v">${v}</span><span class="s">${sub}</span></div></div>`;
+    $("yvFacts").innerHTML =
+      tile("earth", t("fEarth"), `${(km / EQUATOR).toFixed(2)}<small>${t("fEarthV")}</small>`, t("fEarthS", fmt(km))) +
+      tile("moon", t("fMoon"), moon < 1 ? t("fMoonPct", Math.round(moon * 100)) : t("fMoonX", moon.toFixed(1)), t("fMoonS")) +
+      (hrs ? tile("air", t("fAir"), `${(hrs / 24).toFixed(1)}<small>${t("fAirV")}</small>`, t("fAirS", fmt(Math.round(hrs)))) : "") +
+      tile("top", t("fTop"), t("yYearOf", top.year), t("fTopS", top.flights));
+  }
   function renderYearsView() {
     const rows = yearRows(), grid = $("yvGrid");
     const unknown = S.flights.filter(x => x.year === "?").length;
     $("yvSum").textContent = rows.length ? t("ySum", rows[0].year, rows[rows.length - 1].year, rows.length) : "";
     $("yvHint").textContent = rows.length ? t("yHint") + (unknown ? " " + t("yUnknown", unknown) : "") : t("yNone");
-    grid.innerHTML = ""; $("yvTable").innerHTML = "";
+    grid.innerHTML = ""; $("yvTable").innerHTML = ""; $("yvFacts").innerHTML = "";
     if (!rows.length) return;
+    renderFacts(rows);
     const metrics = YV_METRICS.filter(m => m.key !== "hours" || d3.sum(rows, r => r.hours) > 0);
-    const H = 170, M = { t: 18, r: 6, b: 22, l: 40 };
-    for (const m of metrics) {
+    const H = 180, M = { t: 20, r: 6, b: 22, l: 40 }, base = H - M.b;
+    // lay out every card first (an odd last one spans the row), then measure and draw
+    const cards = metrics.map((m, idx) => {
       const card = document.createElement("div");
-      card.className = "panel yv-card";
+      card.className = "panel yv-card" + (idx === metrics.length - 1 && metrics.length % 2 ? " wide" : "");
+      grid.appendChild(card); return card;
+    });
+    for (const [idx, m] of metrics.entries()) {
+      const card = cards[idx];
       const best = rows.reduce((a, b) => (b[m.key] > a[m.key] ? b : a));
-      card.innerHTML = `<div class="head"><h2>${t(m.label)}</h2><span class="best">${t("yBest")} ${t("yYearOf", best.year)} · <b>${withUnit(m, best[m.key])}</b></span></div>`;
-      grid.appendChild(card);
+      card.innerHTML = `<div class="head"><h2>${t(m.label)}<span class="unit"></span></h2><span class="best">${t("yBest")} ${t("yYearOf", best.year)} · <b>${withUnit(m, best[m.key])}</b></span></div>`;
       const W = Math.max(260, card.clientWidth - 32);
       const x = d3.scaleBand().domain(rows.map(r => r.year)).range([M.l, W - M.r]).paddingInner(0).paddingOuter(0.05);
-      const y = d3.scaleLinear().domain([0, best[m.key] || 1]).nice(3).range([H - M.b, M.t]);
+      const bwBand = x.bandwidth();
       const s = d3.select(card).append("svg").attr("viewBox", `0 0 ${W} ${H}`).attr("height", H)
         .attr("role", "img").attr("aria-label", `${t(m.label)}: ` + rows.map(r => `${r.year} ${withUnit(m, r[m.key])}`).join(", "));
-      const g = s.append("g").attr("class", "grid");
-      for (const v of y.ticks(3)) {
-        if (v) g.append("line").attr("x1", M.l).attr("x2", W - M.r).attr("y1", y(v)).attr("y2", y(v));
-        g.append("text").attr("x", M.l - 6).attr("y", y(v)).attr("dy", "0.32em").attr("text-anchor", "end").text(m.key === "km" && v >= 1000 ? d3.format("~s")(v) : v);
+      // one gradient for the whole plot height, so a colour always means the same height: green at the ground, blue up high
+      const gid = "yvg-" + m.key, tid = "yvt-" + m.key, defs = s.append("defs");
+      defs.append("linearGradient").attr("id", gid).attr("gradientUnits", "userSpaceOnUse").attr("x1", 0).attr("x2", 0).attr("y1", base).attr("y2", M.t)
+        .html('<stop offset="0" class="g0"/><stop offset="1" class="g1"/>');
+      defs.append("linearGradient").attr("id", tid).attr("x1", 0).attr("x2", 0).attr("y1", 1).attr("y2", 0)
+        .html('<stop offset="0" class="trail-g0"/><stop offset="1" class="trail-g1"/>');
+
+      // what each column is drawn with
+      const plotH = base - M.t;
+      let y = d3.scaleLinear().domain([0, best[m.key] || 1]).nice(3).range([base, M.t]), unit = 1, axis = true;
+      if (m.key === "flights") {   // pictogram: one plane per flight (or per `unit` flights when they would not fit)
+        const per = bwBand >= 30 ? 2 : 1, cap = Math.floor(plotH / 13) * per;
+        unit = Math.max(1, Math.ceil(best.flights / cap)); axis = false;
+        // grow the planes when there is room: the busiest year fills at most ~80% of the plot
+        var jetStep = Math.max(13, Math.min(20, plotH * 0.8 / Math.ceil(Math.ceil(best.flights / unit) / per)));
+        if (unit > 1) card.querySelector(".unit").textContent = t("yPerIcon", unit);
       }
-      const bw = Math.min(28, Math.max(2, x.bandwidth() - 2));   // 2px of surface between neighbours
+      if (m.key === "countries") axis = false;   // flags stack; the count is in the tooltip and table
+      if (axis) {
+        const g = s.append("g").attr("class", "grid");
+        for (const v of y.ticks(3)) {
+          if (v) g.append("line").attr("x1", M.l).attr("x2", W - M.r).attr("y1", y(v)).attr("y2", y(v));
+          g.append("text").attr("x", M.l - 6).attr("y", y(v)).attr("dy", "0.32em").attr("text-anchor", "end").text(m.key === "km" && v >= 1000 ? d3.format("~s")(v) : v);
+        }
+      }
+      const bw = Math.min(28, Math.max(2, bwBand - 2));   // 2px of surface between neighbours
       const every = Math.ceil(rows.length / Math.max(1, Math.floor((W - M.l) / 34)));   // thin out year labels on narrow cards
       rows.forEach((r, i) => {
-        const cx = x(r.year) + x.bandwidth() / 2, top = y(r[m.key]);
-        s.append("rect").attr("class", "hit" + (S.year === r.year ? " on" : "")).attr("x", x(r.year)).attr("y", M.t - 6).attr("width", x.bandwidth()).attr("height", H - M.b - M.t + 6 + M.b)
-          .on("pointerenter pointermove", e => {
+        const v = r[m.key], cx = x(r.year) + bwBand / 2, prev = rows[i - 1];
+        const col = s.append("g").attr("class", "col").style("--i", i);
+        let top = y(v);
+        if (m.key === "flights") {
+          const per = bwBand >= 30 ? 2 : 1, n = Math.ceil(v / unit), sc = jetStep / 13.5, half = Math.min(bwBand / 4, 6 * sc + 1.5);
+          for (let j = 0; j < n; j++) {
+            const row = Math.floor(j / per), c = j % per, px = per === 2 ? cx + (c ? half : -half) : cx, py = base - jetStep / 2 - row * jetStep;
+            col.append("g").attr("transform", `translate(${px},${py})`)
+              .append("path").attr("class", "pop").style("--j", row).attr("d", JET).attr("transform", `scale(${sc.toFixed(2)})`)
+              .style("fill", `color-mix(in srgb, var(--yv-blue) ${Math.round(Math.min(1, (base - py) / plotH) * 100)}%, var(--yv-green))`);   // same green→blue by height as the bars, and it follows the theme
+          }
+          top = base - jetStep * Math.ceil(n / per) - 2;
+        } else if (m.key === "countries") {
+          const per = bwBand >= 40 ? 2 : 1;
+          const step = Math.max(15, Math.min(22, plotH * 0.8 / Math.ceil(best.countries / per))), capRows = Math.floor(plotH / step), cap = per * capRows;
+          const list = r.ccs.length > cap ? r.ccs.slice(0, cap - 1) : r.ccs;
+          list.forEach((c, j) => {
+            const row = Math.floor(j / per), k = j % per, px = cx + (k - (per - 1) / 2) * (step + 2), py = base - step / 2 - row * step;
+            col.append("text").attr("class", "flag pop").style("font-size", (step * 0.82).toFixed(1) + "px").style("--j", row).attr("x", px).attr("y", py).attr("dy", "0.35em").attr("text-anchor", "middle").text(flagOf(c));
+          });
+          if (r.ccs.length > cap) col.append("text").attr("class", "more pop").attr("x", cx).attr("y", base - step / 2 - (capRows - 1) * step).attr("dy", "0.35em").attr("text-anchor", "middle").text("+" + (r.ccs.length - list.length));
+          top = base - step * Math.min(capRows, Math.ceil(list.length / per)) - 2;
+        } else if (m.key === "km") {   // a contrail with the plane at its tip
+          if (v) {
+            top = Math.min(top, base - 14);
+            const tw = Math.max(3, Math.min(8, bw * 0.3));
+            col.append("rect").attr("class", "rise").attr("x", cx - tw / 2).attr("y", top + 6).attr("width", tw).attr("height", Math.max(0, base - top - 6)).attr("rx", tw / 2).attr("fill", `url(#${tid})`);
+            col.append("path").attr("class", "jet pop").style("--j", 8).attr("d", JET).attr("transform", `translate(${cx},${top + 4}) scale(1.25)`);
+            top -= 4;
+          }
+        } else if (v) {
+          col.append("path").attr("class", "bar rise").attr("fill", `url(#${gid})`).attr("d", barPath(cx - bw / 2, top, bw, base - top));
+        }
+        // tooltip: value, change on last year, and a fun equivalent
+        const extra = [];
+        if (prev) { const d = v - prev[m.key]; extra.push(t("yVsPrev", (d > 0 ? "+" : d < 0 ? "−" : "±") + m.fmt(Math.abs(d)))); }
+        if (m.key === "km" && v) extra.push(t("yLapsOf", (v / EQUATOR).toFixed(2)));
+        if (m.key === "hours" && v >= 2) extra.push(t("yMovies", Math.floor(v / 2)));
+        s.append("rect").attr("class", "hit" + (S.year === r.year ? " on" : "")).attr("x", x(r.year)).attr("y", M.t - 8).attr("width", bwBand).attr("height", H - M.t + 8)
+          .on("pointerenter pointermove", () => {
+            col.classed("hov", true);
             const b = card.getBoundingClientRect();
-            yvTip.innerHTML = `<b>${t("yYearOf", r.year)}</b> · ${withUnit(m, r[m.key])}`;
+            yvTip.innerHTML = `<b>${t("yYearOf", r.year)}</b> · ${withUnit(m, v)}` + (extra.length ? `<br>${extra.join(" · ")}` : "");
             yvTip.hidden = false; card.appendChild(yvTip);
             const sv = s.node(), k = sv.clientWidth / W;
-            yvTip.style.left = Math.max(60, Math.min(b.width - 60, sv.offsetLeft + cx * k)) + "px";
-            yvTip.style.top = (sv.offsetTop + top * k) + "px";
+            yvTip.style.left = Math.max(80, Math.min(b.width - 80, sv.offsetLeft + cx * k)) + "px";
+            yvTip.style.top = (sv.offsetTop + Math.max(M.t, top) * k) + "px";
           })
-          .on("pointerleave", () => { yvTip.hidden = true; })
+          .on("pointerleave", () => { col.classed("hov", false); yvTip.hidden = true; })
           .on("click", () => goYear(r.year));
-        s.append("path").attr("class", "bar" + (r[m.key] ? "" : " zero")).attr("d", barPath(cx - bw / 2, top, bw, H - M.b - top));
         if (i % every === 0)   // past 8 years, later labels shorten to ’24
           s.append("text").attr("class", "xlab").attr("x", cx).attr("y", H - 6).attr("text-anchor", "middle").text(rows.length > 8 && i ? "’" + r.year.slice(2) : r.year);
-        if (r === best) s.append("text").attr("class", "vlab").attr("x", cx).attr("y", top - 5).attr("text-anchor", "middle").text(m.fmt(r[m.key]));
+        if (r === best && v) s.append("text").attr("class", "vlab").attr("x", cx).attr("y", top - 6).attr("text-anchor", "middle").text(m.fmt(v));
       });
-      s.append("line").attr("class", "base").attr("x1", M.l).attr("x2", W - M.r).attr("y1", H - M.b).attr("y2", H - M.b);
+      s.append("line").attr("class", "base").attr("x1", M.l).attr("x2", W - M.r).attr("y1", base).attr("y2", base);
     }
     const cols = metrics.map(m => `<th>${t(m.label)}</th>`).join("");
     $("yvTable").innerHTML = `<thead><tr><th>${t("yYear")}</th>${cols}<th>${t("yLongest")}</th></tr></thead><tbody>` +
