@@ -13,6 +13,9 @@ page = (
     '<meta name="apple-mobile-web-app-capable" content="yes">\n'
     '<meta name="mobile-web-app-capable" content="yes">\n'
     '<meta name="apple-mobile-web-app-title" content="Contrails">\n'
+    # Home Screen app: draw under the status bar; the page puts a dark band behind its white text
+    '<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">\n'
+    '<link rel="manifest" href="assets/manifest.webmanifest">\n'
     '<link rel="icon" type="image/svg+xml" href="assets/favicon.svg">\n'
     '<link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32.png">\n'
     '<link rel="apple-touch-icon" href="assets/apple-touch-icon.png">\n'
