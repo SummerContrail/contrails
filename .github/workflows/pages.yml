@@ -42,6 +42,7 @@ jobs:
       - name: Build page
         run: |
           python tools/build_data.py work
+          python tools/build_places.py work
           python tools/build_page.py work/data.js
           mkdir -p _site
           cp index.html places.js _site/
